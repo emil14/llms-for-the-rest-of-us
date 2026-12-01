@@ -1,0 +1,127 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 3. Where do the right answers come from?
+---
+import NextWord from '../../components/NextWord.astro';
+import NumberAnswer from '../../components/NumberAnswer.astro';
+import Choice from '../../components/Choice.astro';
+import Step from '../../components/Step.astro';
+
+First, two words from before.
+
+In lesson 1, `X` is a…
+
+<Choice
+  options={["parameter", "loss", "training data"]}
+  answer="parameter"
+  why="A number in the program that nobody wrote by hand."
+  hint="It's the number you moved on the slider."
+/>
+
+In lesson 2, the number of mistakes for one `X` is the…
+
+<Choice
+  options={["parameter", "loss", "training data"]}
+  answer="loss"
+  why="Training looks for the `X` with the smallest loss."
+  hint="Training looks for the `X` where this number is smallest."
+/>
+
+<Step>
+
+## Who wrote the right answers?
+
+The examples from lesson 1:
+
+| temperature | right answer |
+| --- | --- |
+| 15° | not hot |
+| 22° | not hot |
+| 28° | hot |
+| 33° | hot |
+
+Who decided that 22° is "not hot"?
+
+<Choice
+  options={["The program", "Training", "A person"]}
+  answer="A person"
+  why="Someone wrote these answers before training. Training only picks `X` to match them."
+  hint="The program and training only read this table. Who filled it in?"
+/>
+
+</Step>
+
+<Step>
+
+Right answers written by people are **labels**. Writing them is **labeling**.
+
+You've done it too. Clicking "Spam" on an email labels it: this email → spam. Mail services train their spam filters on millions of such clicks.
+
+Labeling takes people's time. An LLM learns from trillions of words, and nobody labels those. So where do its right answers come from?
+
+## The answer is in the text
+
+Take a sentence and hide a word. The hidden word is the right answer, and nobody had to write it down.
+
+Move the slider. Each position gives one example: the text before it, and the next word as the right answer.
+
+<NextWord editable />
+
+How many examples does "The cat sat on the mat" give?
+
+<NumberAnswer
+  answer={5}
+  why="Every word except the first is the right answer once."
+  hint="Move the slider to the end and read the count."
+/>
+
+Replace the sentence with any 10 words. How many examples?
+
+<NumberAnswer
+  answer={9}
+  why="One fewer than the words: the first word has nothing before it."
+  hint="Type 10 words into the box, move the slider to the end and read the count."
+/>
+
+Who labeled these examples?
+
+<Choice
+  options={["A person, by hand", "Nobody: the next word is the answer"]}
+  answer="Nobody: the next word is the answer"
+  why="Any text gives examples with right answers, for free."
+  hint="Did anyone write the arrows by hand, or did the slider make them?"
+/>
+
+</Step>
+
+<Step>
+
+## A program that guesses the next word
+
+An LLM is a program like the one in lesson 1. Its input is text, and it answers with the next word. It has parameters too, only billions of them.
+
+When ChatGPT answers you, it does this over and over: guess a word, add it to the text, guess the next one.
+
+Start with a dumb program. Whatever the text, it says "the".
+
+<NextWord guess="the" />
+
+How many mistakes does it make on this sentence?
+
+<NumberAnswer
+  answer={4}
+  why="It's right once: after 'The cat sat on' comes 'the'."
+  hint="Move the slider to the end and read the count."
+/>
+
+</Step>
+
+<Step>
+
+## What just happened
+
+- Right answers written by people are **labels**. In lesson 1 a person decided that 22° is not hot.
+- In text, the next word is the right answer. So any text becomes training data, with no labeling.
+- An LLM is a program with parameters that guesses the next word. Its **loss** is, roughly, how often it guesses wrong. Training changes the parameters to make the loss smaller, just like picking `X` in lesson 2.
+
+</Step>
