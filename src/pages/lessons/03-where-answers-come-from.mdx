@@ -61,11 +61,26 @@ Labeling takes people's time. An LLM learns from trillions of words, and nobody 
 
 ## The answer is in the text
 
-Take a sentence and hide a word. The hidden word is the right answer, and nobody had to write it down.
+Finish this:
 
-Move the slider. Each position gives one example: the text before it, and the next word as the right answer.
+`Happy birthday to ___`
 
-<NextWord editable />
+<Choice
+  options={["you", "the", "cat"]}
+  answer="you"
+  why="Nobody told you. You've seen this text so often that the next word is obvious."
+  hint="Sing it in your head."
+/>
+
+</Step>
+
+<Step>
+
+That's the trick. Cut any text after some word: the word right after the cut is the right answer. Nobody has to write it down.
+
+Move the slider. The words before the blue one are the text, the blue word is the right answer. Each position gives one example.
+
+<NextWord />
 
 How many examples does "The cat sat on the mat" give?
 
@@ -75,14 +90,6 @@ How many examples does "The cat sat on the mat" give?
   hint="Move the slider to the end and read the count."
 />
 
-Replace the sentence with any 10 words. How many examples?
-
-<NumberAnswer
-  answer={9}
-  why="One fewer than the words: the first word has nothing before it."
-  hint="Type 10 words into the box, move the slider to the end and read the count."
-/>
-
 Who labeled these examples?
 
 <Choice
@@ -90,6 +97,22 @@ Who labeled these examples?
   answer="Nobody: the next word is the answer"
   why="Any text gives examples with right answers, for free."
   hint="Did anyone write the arrows by hand, or did the slider make them?"
+/>
+
+</Step>
+
+<Step>
+
+Now your own sentence. Type any 10 words into the box, then move the slider to the end.
+
+<NextWord sentence="" editable />
+
+How many examples?
+
+<NumberAnswer
+  answer={9}
+  why="One fewer than the words: the first word has nothing before it."
+  hint="Check that the box says 10 words, move the slider to the end and read the count."
 />
 
 </Step>

@@ -6,7 +6,7 @@ interface Props { sentence?: string; editable?: boolean; guess?: string }
 const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.props;
 ---
 <div class="next-word" data-sentence={sentence} data-guess={guess}>
-  {editable && <label class="type">Sentence: <input type="text" value={sentence} /></label>}
+  {editable && <label class="type">Your sentence: <input type="text" value={sentence} placeholder="type here…" /></label>}
   <p class="words" data-words></p>
   <input class="pos" type="range" min="1" max="1" value="1" aria-label="cursor" />
   <div class="rows" data-rows></div>
