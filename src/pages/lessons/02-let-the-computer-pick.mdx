@@ -4,25 +4,26 @@ title: 2. Let the computer pick
 ---
 import Sweep from '../../components/Sweep.astro';
 import NumberAnswer from '../../components/NumberAnswer.astro';
+import AfterSolve from '../../components/AfterSolve.astro';
 
 In lesson 1 you moved the slider by hand. A computer can do the same:
 
-1. take an X
+1. take an `X`
 2. count how many examples it gets wrong
-3. try the next X
-4. keep the X with the fewest mistakes
+3. try the next `X`
+4. keep the `X` with the fewest mistakes
 
 <Sweep />
 
-Same four examples as before: 15° not hot, 22° not hot, 28° hot, 33° hot.
-
-How many mistakes does X = 30 make?
+Click the bar at `X = 30`. How many mistakes does it make?
 
 <NumberAnswer
   answer={1}
-  why="28 > 30? no → &quot;not hot&quot;, but 28° is hot. The other three are right."
-  hint="Check each example: is it > 30? Does that match the right answer?"
+  why="28 > 30? no → program says 'not hot', but 28° is hot. The other three are right."
+  hint="Run the sweep, click the bar above 30 and count the ✗ cards."
 />
+
+<AfterSolve>
 
 ## What just happened
 
@@ -30,3 +31,5 @@ How many mistakes does X = 30 make?
 - Training = finding the parameter with the smallest loss. Nobody touched the slider.
 
 Trying every value works for one number. An LLM has billions of them, so it needs a smarter way. That comes later.
+
+</AfterSolve>

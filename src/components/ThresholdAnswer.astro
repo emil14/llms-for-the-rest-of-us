@@ -9,6 +9,7 @@
 
 <script>
   import { examples, word } from '../lib/threshold';
+  import { markSolved } from '../lib/solved';
 
   document.querySelectorAll<HTMLFormElement>('.threshold-answer').forEach((form) => {
     const input = form.querySelector('input')!;
@@ -22,6 +23,7 @@
       out.textContent = miss
         ? `✗ With X = ${x}: ${miss[0]} > ${x}? ${miss[0] > x ? 'yes' : 'no'} → program says "${word(miss[0] > x)}", should be "${word(miss[1])}".`
         : `✓ X = ${x} gets all four examples right.`;
+      if (!miss) markSolved(form);
     });
   });
 </script>

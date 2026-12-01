@@ -3,7 +3,9 @@ import '../styles/global.css';
 const { frontmatter } = Astro.props;
 const lessons = Object.values(import.meta.glob('../pages/lessons/*.mdx', { eager: true }))
   .sort((a: any, b: any) => a.url.localeCompare(b.url)) as any[];
-const next = lessons[lessons.findIndex((l) => l.url === Astro.url.pathname.replace(/\/$/, '')) + 1];
+const i = lessons.findIndex((l) => l.url === Astro.url.pathname.replace(/\/$/, ''));
+const prev = lessons[i - 1];
+const next = lessons[i + 1];
 ---
 <html lang="en">
   <head>
@@ -13,10 +15,32 @@ const next = lessons[lessons.findIndex((l) => l.url === Astro.url.pathname.repla
   </head>
   <body>
     <main>
-      <nav><a href="/">LLM under the hood</a></nav>
+      <nav class="pager">
+        <a href="/">LLM under the hood</a>
+        {prev && <a href={`${prev.url}/`}>← {prev.frontmatter.title}</a>}
+      </nav>
       <h1>{frontmatter.title}</h1>
       <slot />
-      {next && <p class="next">Next: <a href={`${next.url}/`}>{next.frontmatter.title}</a></p>}
+      <div class="next pager">
+        <span>{prev && <a href={`${prev.url}/`}>← {prev.frontmatter.title}</a>}</span>
+        {next && <span class="locked">Answer the questions to go on.</span>}
+        {next && <span class="after-solve" hidden><a href={`${next.url}/`}>{next.frontmatter.title} →</a></span>}
+      </div>
     </main>
+    <script>
+      // Reveal summary and "next" once all questions are solved; remember it per page.
+      const key = `solved:${location.pathname}`;
+      const reveal = () => {
+        document.querySelectorAll<HTMLElement>('.after-solve').forEach((el) => (el.hidden = false));
+        document.querySelectorAll<HTMLElement>('.locked').forEach((el) => (el.hidden = true));
+      };
+      const check = () => {
+        const qs = [...document.querySelectorAll<HTMLElement>('.q')];
+        if (qs.every((q) => q.dataset.solved)) { localStorage.setItem(key, '1'); reveal(); }
+      };
+      if (localStorage.getItem(key)) reveal();
+      document.addEventListener('q-solved', check);
+      check();
+    </script>
   </body>
 </html>

@@ -5,6 +5,7 @@ title: 1. Pick a number
 import Threshold from '../../components/Threshold.astro';
 import ThresholdAnswer from '../../components/ThresholdAnswer.astro';
 import Choice from '../../components/Choice.astro';
+import AfterSolve from '../../components/AfterSolve.astro';
 
 A program decides whether it's hot outside. Its code is already written:
 
@@ -15,17 +16,17 @@ else:
     print("not hot")
 ```
 
-Nobody knows X. All we have are four examples with the right answers.
+Nobody knows `X`. All we have are four examples with the right answers.
 
-Move X until every card shows ✓.
+Move `X` until every card shows ✓.
 
 <Threshold />
 
-What X did you get?
+What `X` did you get?
 
 <ThresholdAnswer />
 
-Is it the only X that works?
+Is it the only `X` that works?
 
 <Choice
   options={["Yes", "No"]}
@@ -34,8 +35,12 @@ Is it the only X that works?
   hint="Try 23, then 26 on the slider."
 />
 
+<AfterSolve>
+
 ## What you just did
 
-- X is a **parameter**: a number in the program that nobody wrote by hand.
+- `X` is a **parameter**: a number in the program that nobody wrote by hand.
 - The examples with known answers are **training data**.
-- Picking X so the program gets the examples right is **training**.
+- Picking `X` so the program gets the examples right is **training**.
+
+</AfterSolve>

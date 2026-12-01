@@ -55,3 +55,16 @@ ul.toc li { margin: 0.4rem 0; }
 }
 /* lesson footer */
 .next { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); }
+/* example cards (lessons 1–2) */
+.cards { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
+.card { flex: 1; text-align: center; padding: 0.5rem 0.25rem; border: 2px solid; border-radius: 8px; font-size: 0.85rem; line-height: 1.5; }
+.card.ok { border-color: var(--ok); }
+.card.bad { border-color: var(--bad); }
+.card .t { font-size: 1.1rem; font-weight: 700; }
+.card .mark { font-size: 1.2rem; }
+.card.ok .mark { color: var(--ok); }
+.card.bad .mark { color: var(--bad); }
+.card small { color: var(--muted); }
+/* lesson nav and gating */
+.pager { display: flex; justify-content: space-between; gap: 1rem; }
+.locked { font-style: italic; }

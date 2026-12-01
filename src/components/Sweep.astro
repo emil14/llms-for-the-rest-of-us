@@ -1,56 +1,67 @@
 ---
 // The computer tries every X from 10 to 35 and counts mistakes on the lesson 1 examples.
+// While it runs, the cards show the current X. Afterwards, click a bar to see its cards.
+const xs = Array.from({ length: 26 }, (_, i) => 10 + i);
 ---
 <div class="sweep">
   <button type="button" class="run">Try every X</button>
-  <div class="bars" data-bars></div>
-  <div class="axis"><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span><span>35</span></div>
-  <p class="caption">↑ bar height = mistakes for that X, ↓ X</p>
+  <div class="bars">
+    {xs.map((x) => <button type="button" class="col" data-x={x} aria-label={`X = ${x}`}><span class="fill"></span></button>)}
+  </div>
+  <div class="axis">{xs.map((x) => <span>{x % 5 === 0 ? x : ''}</span>)}</div>
+  <p class="caption">bar height = mistakes for that <code>X</code></p>
   <p class="status" data-status></p>
+  <div class="cards" data-cards></div>
 </div>
 
 <style>
   .sweep { margin: 1.5rem 0; }
   .run { font: inherit; color: inherit; background: var(--code); border: 1px solid var(--line);
     border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
-  .bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 1rem;
-    border-bottom: 1px solid var(--line); }
-  .bars :global(div) { flex: 1; }
-  .bars :global(.m) { background: var(--bad); }
-  .bars :global(.zero) { height: 4px; background: var(--ok); }
-  .bars :global(.now) { outline: 2px solid var(--fg); }
-  .axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+  .bars { display: flex; gap: 2px; height: 90px; margin-top: 1rem; border-bottom: 1px solid var(--line); }
+  .col { flex: 1; display: flex; align-items: flex-end; padding: 0; border: 0; background: none;
+    cursor: pointer; border-radius: 3px 3px 0 0; }
+  .col:hover, .col.now { background: var(--code); }
+  .col.now { outline: 2px solid var(--fg); }
+  .fill { width: 100%; height: 0; }
+  .col.m .fill { background: var(--bad); }
+  .col.zero .fill { height: 4px; background: var(--ok); }
+  .axis { display: flex; gap: 2px; font-size: 0.8rem; color: var(--muted); }
+  .axis span { flex: 1; text-align: center; }
   .caption { font-size: 0.8rem; color: var(--muted); margin: 0.2rem 0 0; }
-  .status { min-height: 1.6em; }
+  .status { min-height: 1.6em; margin-bottom: 0; }
 </style>
 
 <script>
-  import { examples } from '../lib/threshold';
-  const xs = Array.from({ length: 26 }, (_, i) => 10 + i);
-  const mistakes = (x: number) => examples.filter(([t, hot]) => (t > x) !== hot).length;
+  import { cardsHTML, mistakes } from '../lib/threshold';
 
   document.querySelectorAll<HTMLElement>('.sweep').forEach((root) => {
-    const bars = root.querySelector<HTMLElement>('[data-bars]')!;
+    const cols = [...root.querySelectorAll<HTMLButtonElement>('.col')];
     const status = root.querySelector<HTMLElement>('[data-status]')!;
-    const btn = root.querySelector<HTMLButtonElement>('.run')!;
-    btn.addEventListener('click', () => {
-      btn.disabled = true;
-      bars.innerHTML = xs.map(() => '<div></div>').join('');
-      const cells = [...bars.children] as HTMLElement[];
+    const cards = root.querySelector<HTMLElement>('[data-cards]')!;
+    const run = root.querySelector<HTMLButtonElement>('.run')!;
+
+    const show = (col: HTMLButtonElement) => {
+      const x = Number(col.dataset.x), m = mistakes(x);
+      cols.forEach((c) => c.classList.remove('now'));
+      col.classList.add('now', m ? 'm' : 'zero');
+      col.querySelector<HTMLElement>('.fill')!.style.height = m ? `${(m / 4) * 100}%` : '';
+      status.textContent = `X = ${x}: ${m} mistake${m === 1 ? '' : 's'}`;
+      cards.innerHTML = cardsHTML(x);
+    };
+
+    cols.forEach((c) => c.addEventListener('click', () => show(c)));
+    run.addEventListener('click', () => {
+      run.disabled = true;
       let i = 0;
       const step = () => {
-        cells.forEach((c) => c.classList.remove('now'));
-        if (i === xs.length) {
-          status.textContent = 'Done. 0 mistakes for X from 22 to 27.';
-          btn.disabled = false;
+        if (i === cols.length) {
+          status.textContent = 'Done. 0 mistakes for X from 22 to 27. Click any bar to see its cards.';
+          run.disabled = false;
           return;
         }
-        const x = xs[i], m = mistakes(x), c = cells[i];
-        if (m) { c.className = 'm now'; c.style.height = `${(m / 4) * 100}%`; }
-        else c.className = 'zero now';
-        status.textContent = `X = ${x}: ${m} mistake${m === 1 ? '' : 's'}`;
-        i++;
-        setTimeout(step, 180);
+        show(cols[i++]);
+        setTimeout(step, 250);
       };
       step();
     });
