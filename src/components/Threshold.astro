@@ -26,8 +26,7 @@
 </style>
 
 <script>
-  const examples: [number, boolean][] = [[15, false], [22, false], [28, true], [33, true]];
-  const word = (hot: boolean) => (hot ? 'hot' : 'not hot');
+  import { examples, word } from '../lib/threshold';
 
   document.querySelectorAll<HTMLElement>('.threshold').forEach((root) => {
     const slider = root.querySelector('input')!;

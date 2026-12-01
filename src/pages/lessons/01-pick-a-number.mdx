@@ -3,6 +3,8 @@ layout: ../../layouts/Lesson.astro
 title: 1. Pick a number
 ---
 import Threshold from '../../components/Threshold.astro';
+import ThresholdAnswer from '../../components/ThresholdAnswer.astro';
+import Choice from '../../components/Choice.astro';
 
 A program decides whether it's hot outside. Its code is already written:
 
@@ -16,14 +18,18 @@ Move X until every card shows ✓.
 
 <Threshold />
 
-What X did you get? Is it the only one that works?
+What X did you get?
 
-<details>
-<summary>Answer</summary>
+<ThresholdAnswer />
 
-Any X from 22 to 27 works. The examples don't say which one is best.
+Is it the only X that works?
 
-</details>
+<Choice
+  options={["Yes", "No"]}
+  answer="No"
+  why="Any X from 22 to 27 works. The examples don't say which one is best."
+  hint="Try 23, then 26 on the slider."
+/>
 
 ## What you just did
 

@@ -1,0 +1,21 @@
+---
+// Multiple-choice question. `answer` is the correct option; `why` is shown once it's picked.
+interface Props { options: string[]; answer: string; why: string; hint: string }
+const { options, answer, why, hint } = Astro.props;
+---
+<div class="q choice" data-answer={answer} data-why={why} data-hint={hint}>
+  {options.map((o) => <button type="button">{o}</button>)}
+  <p class="feedback" hidden></p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.choice').forEach((root) => {
+    const out = root.querySelector<HTMLElement>('.feedback')!;
+    root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const ok = b.textContent === root.dataset.answer;
+      out.hidden = false;
+      out.className = `feedback ${ok ? 'ok' : 'bad'}`;
+      out.textContent = ok ? `✓ ${root.dataset.why}` : `✗ ${root.dataset.hint}`;
+    }));
+  });
+</script>

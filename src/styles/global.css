@@ -38,3 +38,14 @@ details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line
 summary { cursor: pointer; color: var(--muted); }
 ul.toc { list-style: none; padding: 0; }
 ul.toc li { margin: 0.4rem 0; }
+.q { margin: 0.75rem 0 1.5rem; }
+.q input, .q button {
+  font: inherit; color: inherit; background: var(--code);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.3rem 0.7rem;
+}
+.q input { width: 5rem; margin-right: 0.5rem; }
+.q button { cursor: pointer; margin-right: 0.4rem; }
+.q button:hover { border-color: var(--muted); }
+.feedback { margin: 0.6rem 0 0; padding-left: 0.75rem; border-left: 3px solid; }
+.feedback.ok { border-color: var(--ok); }
+.feedback.bad { border-color: var(--bad); }

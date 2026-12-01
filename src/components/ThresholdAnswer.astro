@@ -1,0 +1,27 @@
+---
+// Reader types an X; we check it against the lesson 1 examples and show why.
+---
+<form class="q threshold-answer">
+  <label>Your X: <input type="number" inputmode="numeric" required /></label>
+  <button>Check</button>
+  <p class="feedback" hidden></p>
+</form>
+
+<script>
+  import { examples, word } from '../lib/threshold';
+
+  document.querySelectorAll<HTMLFormElement>('.threshold-answer').forEach((form) => {
+    const input = form.querySelector('input')!;
+    const out = form.querySelector<HTMLElement>('.feedback')!;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const x = Number(input.value);
+      const miss = examples.find(([t, truth]) => (t > x) !== truth);
+      out.hidden = false;
+      out.className = `feedback ${miss ? 'bad' : 'ok'}`;
+      out.textContent = miss
+        ? `✗ With X = ${x}: ${miss[0]} > ${x}? ${miss[0] > x ? 'yes' : 'no'} → program says "${word(miss[0] > x)}", should be "${word(miss[1])}".`
+        : `✓ X = ${x} gets all four examples right.`;
+    });
+  });
+</script>
