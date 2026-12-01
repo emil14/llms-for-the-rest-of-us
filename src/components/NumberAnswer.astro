@@ -11,6 +11,7 @@ const { answer, why, hint } = Astro.props;
 
 <script>
   import { markSolved } from '../lib/solved';
+  import { fmt } from '../lib/fmt';
   document.querySelectorAll<HTMLFormElement>('.number-answer').forEach((form) => {
     const out = form.querySelector<HTMLElement>('.feedback')!;
     form.addEventListener('submit', (e) => {
@@ -19,7 +20,7 @@ const { answer, why, hint } = Astro.props;
       out.hidden = false;
       out.className = `feedback ${ok ? 'ok' : 'bad'}`;
       if (ok) markSolved(form);
-      out.textContent = ok ? `✓ ${form.dataset.why}` : `✗ ${form.dataset.hint}`;
+      out.innerHTML = fmt(ok ? `✓ ${form.dataset.why}` : `✗ ${form.dataset.hint}`);
     });
   });
 </script>

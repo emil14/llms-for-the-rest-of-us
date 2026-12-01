@@ -10,6 +10,7 @@ const { options, answer, why, hint } = Astro.props;
 
 <script>
   import { markSolved } from '../lib/solved';
+  import { fmt } from '../lib/fmt';
   document.querySelectorAll<HTMLElement>('.choice').forEach((root) => {
     const out = root.querySelector<HTMLElement>('.feedback')!;
     root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -17,7 +18,7 @@ const { options, answer, why, hint } = Astro.props;
       out.hidden = false;
       out.className = `feedback ${ok ? 'ok' : 'bad'}`;
       if (ok) markSolved(root);
-      out.textContent = ok ? `✓ ${root.dataset.why}` : `✗ ${root.dataset.hint}`;
+      out.innerHTML = fmt(ok ? `✓ ${root.dataset.why}` : `✗ ${root.dataset.hint}`);
     }));
   });
 </script>

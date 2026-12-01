@@ -28,19 +28,22 @@ const next = lessons[i + 1];
       </div>
     </main>
     <script>
-      // Reveal summary and "next" once all questions are solved; remember it per page.
+      // Each .step opens once every question above it is solved.
+      // The "next" link opens once all questions are solved; that is remembered per page.
       const key = `solved:${location.pathname}`;
-      const reveal = () => {
-        document.querySelectorAll<HTMLElement>('.after-solve').forEach((el) => (el.hidden = false));
-        document.querySelectorAll<HTMLElement>('.locked').forEach((el) => (el.hidden = true));
-      };
-      const check = () => {
+      const update = () => {
         const qs = [...document.querySelectorAll<HTMLElement>('.q')];
-        if (qs.every((q) => q.dataset.solved)) { localStorage.setItem(key, '1'); reveal(); }
+        if (qs.every((q) => q.dataset.solved)) localStorage.setItem(key, '1');
+        const done = !!localStorage.getItem(key);
+        document.querySelectorAll<HTMLElement>('.step').forEach((step) => {
+          const above = qs.filter((q) => q.compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING);
+          step.hidden = !(done || above.every((q) => q.dataset.solved));
+        });
+        document.querySelectorAll<HTMLElement>('.after-solve').forEach((el) => (el.hidden = !done));
+        document.querySelectorAll<HTMLElement>('.locked').forEach((el) => (el.hidden = done));
       };
-      if (localStorage.getItem(key)) reveal();
-      document.addEventListener('q-solved', check);
-      check();
+      document.addEventListener('q-solved', update);
+      update();
     </script>
   </body>
 </html>

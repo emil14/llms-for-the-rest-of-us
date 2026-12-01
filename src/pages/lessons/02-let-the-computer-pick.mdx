@@ -2,34 +2,84 @@
 layout: ../../layouts/Lesson.astro
 title: 2. Let the computer pick
 ---
+import Cards from '../../components/Cards.astro';
 import Sweep from '../../components/Sweep.astro';
 import NumberAnswer from '../../components/NumberAnswer.astro';
-import AfterSolve from '../../components/AfterSolve.astro';
+import Choice from '../../components/Choice.astro';
+import Step from '../../components/Step.astro';
 
-In lesson 1 you moved the slider by hand. A computer can do the same:
+Same program, same four examples. Every value of `X` gives some number of mistakes.
 
-1. take an `X`
-2. count how many examples it gets wrong
-3. try the next `X`
-4. keep the `X` with the fewest mistakes
+`X = 10`:
+
+<Cards x={10} />
+
+How many mistakes?
+
+<NumberAnswer
+  answer={2}
+  why="`15 > 10` and `22 > 10`, so the program says 'hot' for both. Both should be 'not hot'."
+  hint="Count the ✗ cards."
+/>
+
+<Step>
+
+`X = 24`:
+
+<Cards x={24} />
+
+How many mistakes?
+
+<NumberAnswer
+  answer={0}
+  why="All four are right. Zero mistakes is possible."
+  hint="Count the ✗ cards."
+/>
+
+</Step>
+
+<Step>
+
+## Try every `X`
+
+Checking one `X` at a time is slow. A computer can check every `X` and keep the one with the fewest mistakes.
 
 <Sweep />
 
-Click the bar at `X = 30`. How many mistakes does it make?
+Click the bar at `X = 30`. How many mistakes?
 
 <NumberAnswer
   answer={1}
-  why="28 > 30? no → program says 'not hot', but 28° is hot. The other three are right."
+  why="`28 > 30`? no → program says 'not hot', but 28° is hot. The other three are right."
   hint="Run the sweep, click the bar above 30 and count the ✗ cards."
 />
 
-<AfterSolve>
+</Step>
+
+<Step>
+
+## Where does "hot" start?
+
+Every `X` from 22 to 27 gives 0 mistakes. `X` is where "hot" starts. Try a temperature that isn't in the examples: 25°.
+
+With `X = 22`, is 25° hot?
+
+<Choice options={["Yes", "No"]} answer="Yes" why="`25 > 22` → 'hot'." hint="Is `25 > 22`?" />
+
+With `X = 27`, is 25° hot?
+
+<Choice options={["Yes", "No"]} answer="No" why="`25 > 27`? no → 'not hot'." hint="Is `25 > 27`?" />
+
+</Step>
+
+<Step>
 
 ## What just happened
 
-- The number of mistakes tells how wrong the program is. In ML this number is the **loss**.
-- Training = finding the parameter with the smallest loss. Nobody touched the slider.
+- Each `X` gives a number of mistakes. In ML this number is the **loss**.
+- Training = finding the `X` with the smallest loss. The computer did it; nobody touched the slider.
+- Several `X` have loss 0. The examples don't say where between 22° and 28° "hot" starts, so the answer for 25° depends on which `X` training picked.
 
 Trying every value works for one number. An LLM has billions of them, so it needs a smarter way. That comes later.
 
-</AfterSolve>
+</Step>

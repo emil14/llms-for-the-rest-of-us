@@ -5,7 +5,7 @@ title: 1. Pick a number
 import Threshold from '../../components/Threshold.astro';
 import ThresholdAnswer from '../../components/ThresholdAnswer.astro';
 import Choice from '../../components/Choice.astro';
-import AfterSolve from '../../components/AfterSolve.astro';
+import Step from '../../components/Step.astro';
 
 A program decides whether it's hot outside. Its code is already written:
 
@@ -31,11 +31,11 @@ Is it the only `X` that works?
 <Choice
   options={["Yes", "No"]}
   answer="No"
-  why="Any X from 22 to 27 works. The examples don't say which one is best."
-  hint="Try 23, then 26 on the slider."
+  why="Any `X` from 22 to 27 works. The examples don't say which one is best."
+  hint="Try `X = 23`, then `X = 26` on the slider."
 />
 
-<AfterSolve>
+<Step>
 
 ## What you just did
 
@@ -43,4 +43,4 @@ Is it the only `X` that works?
 - The examples with known answers are **training data**.
 - Picking `X` so the program gets the examples right is **training**.
 
-</AfterSolve>
+</Step>

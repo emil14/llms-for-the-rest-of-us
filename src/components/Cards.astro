@@ -1,0 +1,6 @@
+---
+// The four lesson 1 example cards for a fixed X.
+import { cardsHTML } from '../lib/threshold';
+const { x } = Astro.props;
+---
+<div class="cards" set:html={cardsHTML(x)} />
