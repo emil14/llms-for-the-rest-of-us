@@ -1,0 +1,58 @@
+---
+// The computer tries every X from 10 to 35 and counts mistakes on the lesson 1 examples.
+---
+<div class="sweep">
+  <button type="button" class="run">Try every X</button>
+  <div class="bars" data-bars></div>
+  <div class="axis"><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span><span>35</span></div>
+  <p class="caption">↑ bar height = mistakes for that X, ↓ X</p>
+  <p class="status" data-status></p>
+</div>
+
+<style>
+  .sweep { margin: 1.5rem 0; }
+  .run { font: inherit; color: inherit; background: var(--code); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 1rem;
+    border-bottom: 1px solid var(--line); }
+  .bars :global(div) { flex: 1; }
+  .bars :global(.m) { background: var(--bad); }
+  .bars :global(.zero) { height: 4px; background: var(--ok); }
+  .bars :global(.now) { outline: 2px solid var(--fg); }
+  .axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+  .caption { font-size: 0.8rem; color: var(--muted); margin: 0.2rem 0 0; }
+  .status { min-height: 1.6em; }
+</style>
+
+<script>
+  import { examples } from '../lib/threshold';
+  const xs = Array.from({ length: 26 }, (_, i) => 10 + i);
+  const mistakes = (x: number) => examples.filter(([t, hot]) => (t > x) !== hot).length;
+
+  document.querySelectorAll<HTMLElement>('.sweep').forEach((root) => {
+    const bars = root.querySelector<HTMLElement>('[data-bars]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const btn = root.querySelector<HTMLButtonElement>('.run')!;
+    btn.addEventListener('click', () => {
+      btn.disabled = true;
+      bars.innerHTML = xs.map(() => '<div></div>').join('');
+      const cells = [...bars.children] as HTMLElement[];
+      let i = 0;
+      const step = () => {
+        cells.forEach((c) => c.classList.remove('now'));
+        if (i === xs.length) {
+          status.textContent = 'Done. 0 mistakes for X from 22 to 27.';
+          btn.disabled = false;
+          return;
+        }
+        const x = xs[i], m = mistakes(x), c = cells[i];
+        if (m) { c.className = 'm now'; c.style.height = `${(m / 4) * 100}%`; }
+        else c.className = 'zero now';
+        status.textContent = `X = ${x}: ${m} mistake${m === 1 ? '' : 's'}`;
+        i++;
+        setTimeout(step, 180);
+      };
+      step();
+    });
+  });
+</script>

@@ -1,6 +1,9 @@
 ---
 import '../styles/global.css';
 const { frontmatter } = Astro.props;
+const lessons = Object.values(import.meta.glob('../pages/lessons/*.mdx', { eager: true }))
+  .sort((a: any, b: any) => a.url.localeCompare(b.url)) as any[];
+const next = lessons[lessons.findIndex((l) => l.url === Astro.url.pathname.replace(/\/$/, '')) + 1];
 ---
 <html lang="en">
   <head>
@@ -13,6 +16,7 @@ const { frontmatter } = Astro.props;
       <nav><a href="/">LLM under the hood</a></nav>
       <h1>{frontmatter.title}</h1>
       <slot />
+      {next && <p class="next">Next: <a href={`${next.url}/`}>{next.frontmatter.title}</a></p>}
     </main>
   </body>
 </html>

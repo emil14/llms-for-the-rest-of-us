@@ -1,0 +1,23 @@
+---
+// Reader types a number; `why` shows when it's right, `hint` when it's wrong.
+interface Props { answer: number; why: string; hint: string }
+const { answer, why, hint } = Astro.props;
+---
+<form class="q number-answer" data-answer={answer} data-why={why} data-hint={hint}>
+  <input type="number" inputmode="numeric" required />
+  <button>Check</button>
+  <p class="feedback" hidden></p>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('.number-answer').forEach((form) => {
+    const out = form.querySelector<HTMLElement>('.feedback')!;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ok = Number(form.querySelector('input')!.value) === Number(form.dataset.answer);
+      out.hidden = false;
+      out.className = `feedback ${ok ? 'ok' : 'bad'}`;
+      out.textContent = ok ? `✓ ${form.dataset.why}` : `✗ ${form.dataset.hint}`;
+    });
+  });
+</script>

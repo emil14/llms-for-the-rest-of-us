@@ -49,3 +49,9 @@ ul.toc li { margin: 0.4rem 0; }
 .feedback { margin: 0.6rem 0 0; padding-left: 0.75rem; border-left: 3px solid; }
 .feedback.ok { border-color: var(--ok); }
 .feedback.bad { border-color: var(--bad); }
+.astro-code { background-color: var(--code) !important; }
+@media (prefers-color-scheme: dark) {
+  .astro-code span { color: var(--shiki-dark) !important; }
+}
+/* lesson footer */
+.next { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); }
