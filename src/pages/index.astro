@@ -1,0 +1,21 @@
+---
+import '../styles/global.css';
+const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true }))
+  .sort((a: any, b: any) => a.url.localeCompare(b.url));
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LLM under the hood</title>
+  </head>
+  <body>
+    <main>
+      <h1>LLM under the hood</h1>
+      <p>How LLMs work, for people with no ML background.</p>
+      <ul class="toc">
+        {lessons.map((l: any) => <li><a href={l.url}>{l.frontmatter.title}</a></li>)}
+      </ul>
+    </main>
+  </body>
+</html>

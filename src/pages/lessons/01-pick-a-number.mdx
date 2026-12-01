@@ -1,0 +1,32 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 1. Pick a number
+---
+import Threshold from '../../components/Threshold.astro';
+
+A program decides whether it's hot outside. Its code is already written:
+
+```
+if temperature > X → "hot"
+```
+
+Nobody knows X. All we have are four examples with the right answers.
+
+Move X until every card shows ✓.
+
+<Threshold />
+
+What X did you get? Is it the only one that works?
+
+<details>
+<summary>Answer</summary>
+
+Any X from 22 to 27 works. The examples don't say which one is best.
+
+</details>
+
+## What you just did
+
+- X is a **parameter**: a number in the program that nobody wrote by hand.
+- The examples with known answers are **training data**.
+- Picking X so the program gets the examples right is **training**.

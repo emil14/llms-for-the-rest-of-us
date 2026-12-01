@@ -1,0 +1,56 @@
+---
+// Toy model: "hot" if temperature > X. The reader tunes X by hand.
+---
+<div class="threshold">
+  <div>X = <b data-x>10</b>°</div>
+  <input type="range" min="10" max="35" value="10" />
+  <div class="cards" data-cards></div>
+  <div data-score></div>
+</div>
+
+<style>
+  .threshold { margin: 1.5rem 0; }
+  input { width: 100%; }
+  .cards { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
+  .cards :global(.card) {
+    flex: 1; text-align: center; padding: 0.5rem 0.25rem;
+    border: 2px solid; border-radius: 8px; font-size: 0.85rem; line-height: 1.5;
+  }
+  .cards :global(.ok) { border-color: var(--ok); }
+  .cards :global(.bad) { border-color: var(--bad); }
+  .cards :global(.t) { font-size: 1.1rem; font-weight: 700; }
+  .cards :global(.mark) { font-size: 1.2rem; }
+  .cards :global(.ok .mark) { color: var(--ok); }
+  .cards :global(.bad .mark) { color: var(--bad); }
+  .cards :global(small) { color: var(--muted); }
+</style>
+
+<script>
+  const examples: [number, boolean][] = [[15, false], [22, false], [28, true], [33, true]];
+  const word = (hot: boolean) => (hot ? 'hot' : 'not hot');
+
+  document.querySelectorAll<HTMLElement>('.threshold').forEach((root) => {
+    const slider = root.querySelector('input')!;
+    const draw = () => {
+      const x = Number(slider.value);
+      root.querySelector('[data-x]')!.textContent = String(x);
+      let right = 0;
+      root.querySelector('[data-cards]')!.innerHTML = examples.map(([t, truth]) => {
+        const says = t > x;
+        const ok = says === truth;
+        if (ok) right++;
+        return `<div class="card ${ok ? 'ok' : 'bad'}">
+          <div class="t">${t}°</div>
+          <small>${t} > ${x}? ${says ? 'yes' : 'no'}</small><br>
+          program: <b>${word(says)}</b><br>
+          <small>should be: ${word(truth)}</small>
+          <div class="mark">${ok ? '✓' : '✗'}</div>
+        </div>`;
+      }).join('');
+      root.querySelector('[data-score]')!.textContent =
+        right === examples.length ? 'All 4 correct ✓' : `${right} of 4 correct`;
+    };
+    slider.addEventListener('input', draw);
+    draw();
+  });
+</script>
