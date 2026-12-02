@@ -74,3 +74,11 @@ ul.toc li { margin: 0.75rem 0; }
 table { border-collapse: collapse; margin: 1rem 0; }
 th, td { text-align: left; padding: 0.3rem 1.5rem 0.3rem 0; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: normal; font-size: 0.9rem; }
+/* die faces (lesson 5) */
+.faces { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.face { min-width: 3.2rem; text-align: center; padding: 0.25rem 0.4rem; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--code); }
+.face.hit { border: 2px solid var(--ok); color: var(--ok); font-weight: 600; }
+.widget-button { font: inherit; color: inherit; background: var(--code); border: 1px solid var(--line);
+  border-radius: 6px; padding: 0.3rem 0.7rem; margin: 0.6rem 0.4rem 0 0; cursor: pointer; }
+.widget-button:hover { border-color: var(--muted); }

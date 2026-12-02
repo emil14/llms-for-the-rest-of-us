@@ -1,0 +1,102 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 5. Roll the dice
+---
+import Dice from '../../components/Dice.astro';
+import Writer from '../../components/Writer.astro';
+import Temperature from '../../components/Temperature.astro';
+import Choice from '../../components/Choice.astro';
+import Step from '../../components/Step.astro';
+
+First, two things from lesson 4.
+
+The counts in the table are the program's…
+
+<Choice
+  options={["parameters", "loss", "labels"]}
+  answer="parameters"
+  why="Numbers inside the program that nobody wrote by hand. It got them by reading text."
+  hint="Training changes them."
+/>
+
+After "the", the program from lesson 4 says…
+
+<Choice
+  options={["cat", "a different word each time", "mat"]}
+  answer="cat"
+  why="`cat ×2` is the biggest count, so `guess` says `cat` every time."
+  hint="`guess` returns the biggest count."
+/>
+
+<Step>
+
+## Same answer every time
+
+Ask that program to write a sentence starting with "The", and you get "The cat sat on the cat sat on the cat…". Every time.
+
+ChatGPT gives a different answer each time you ask. How?
+
+Instead of taking the biggest count, roll a die. After "the", the text had six words. Put each one on a face of a die. Click **Roll** a few times, then **Roll 60 times**.
+
+<Dice />
+
+What's the chance the die says "cat"?
+
+<Choice
+  options={["1 of 6", "2 of 6", "6 of 6"]}
+  answer="2 of 6"
+  why="Two of the six faces say `cat`. It comes up most often, but not every time."
+  hint="Count the faces that say “cat”."
+/>
+
+</Step>
+
+<Step>
+
+## Write a sentence
+
+A chance like "2 of 6" is a **probability**. Picking a word by rolling is **sampling**.
+
+Now the program writes. It starts with "The cat", rolls the die for the last word, adds that word, and rolls again. It stops on a word that nothing ever came after, like "rug". Click **Write a sentence** a few times.
+
+<Writer />
+
+Can the program write a sentence that wasn't in the text?
+
+<Choice
+  options={["Yes", "No"]}
+  answer="Yes"
+  why="It glues together pairs it has seen. “The cat sat on the mat” has only seen pairs, but the sentence itself is new."
+  hint="Click until a sentence is marked ★ new."
+/>
+
+</Step>
+
+<Step>
+
+## Temperature
+
+Sometimes you want the same answer every time, like pulling a date out of an invoice. Sometimes you want variety, like jokes. A setting called **temperature** changes the chances before the roll. At `1` you get the die from above: `cat` is 2 of 6, or 33%.
+
+<Temperature />
+
+Move the slider to `0`. Which program do you get?
+
+<Choice
+  options={["The one from lesson 4: always the biggest count", "A fair die: every word has the same chance"]}
+  answer="The one from lesson 4: always the biggest count"
+  why="At `0`, `cat` gets 100% and the others get 0%."
+  hint="Look at the chance of “cat” at `0`."
+/>
+
+</Step>
+
+<Step>
+
+## What just happened
+
+- An LLM gives every possible next word a **probability**, then **samples**: picks at random, so likely words come up more often. That's why the same question gets different answers.
+- Repeat "pick a word, add it, pick again", and the program writes text, including sentences it never saw.
+- **Temperature** reshapes the chances. At `0` the top word always wins. Higher temperature gives rare words more chance. LLM APIs have this setting.
+
+</Step>

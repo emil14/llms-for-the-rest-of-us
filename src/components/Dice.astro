@@ -1,0 +1,58 @@
+---
+// A die with one face per word that came after `word` in lesson 4's text. Roll it and tally.
+interface Props { word?: string }
+const { word = 'the' } = Astro.props;
+---
+<div class="dice" data-word={word}>
+  <p class="label">After “{word}”, the text had:</p>
+  <div class="faces" data-faces></div>
+  <button type="button" class="widget-button" data-roll="1">Roll</button>
+  <button type="button" class="widget-button" data-roll="60">Roll 60 times</button>
+  <p class="last" data-last>Not rolled yet.</p>
+  <table hidden data-tally>
+    <thead><tr><th>word</th><th>came up</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<style>
+  .dice { margin: 1.5rem 0; }
+  .label { margin: 0 0 0.4rem; }
+  .last { margin: 0.6rem 0 0; }
+</style>
+
+<script>
+  import { TRAINING_TEXT, pairsOf, countPairs, facesAfter } from '../lib/bigram';
+
+  const counts = countPairs(pairsOf(TRAINING_TEXT));
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  document.querySelectorAll<HTMLElement>('.dice').forEach((root) => {
+    const faces = facesAfter(counts, root.dataset.word!);
+    const facesEl = root.querySelector<HTMLElement>('[data-faces]')!;
+    const last = root.querySelector<HTMLElement>('[data-last]')!;
+    const tally = root.querySelector<HTMLTableElement>('[data-tally]')!;
+    const seen = new Map(faces.map((f) => [f, 0]));
+    let rolls = 0;
+
+    const draw = (hit?: number) => {
+      facesEl.innerHTML = faces.map((f, i) => `<span class="face${i === hit ? ' hit' : ''}">${esc(f)}</span>`).join('');
+      if (!rolls) return;
+      tally.hidden = false;
+      tally.tBodies[0].innerHTML = [...seen].map(([w, n]) => `<tr><td>${esc(w)}</td><td>${n}</td></tr>`).join('')
+        + `<tr><td><b>all rolls</b></td><td><b>${rolls}</b></td></tr>`;
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-roll]').forEach((button) => button.addEventListener('click', () => {
+      let hit = 0;
+      for (let i = 0; i < Number(button.dataset.roll); i++) {
+        hit = Math.floor(Math.random() * faces.length);
+        seen.set(faces[hit], seen.get(faces[hit])! + 1);
+        rolls++;
+      }
+      last.innerHTML = `Last roll: <b>${esc(faces[hit])}</b>.`;
+      draw(hit);
+    }));
+    draw();
+  });
+</script>

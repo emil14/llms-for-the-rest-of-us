@@ -1,0 +1,47 @@
+---
+// Chances for the word after `word` at a temperature the reader sets.
+interface Props { word?: string }
+const { word = 'the' } = Astro.props;
+---
+<div class="temperature" data-word={word}>
+  <label class="slider">Temperature: <b data-t>1</b>
+    <input class="pos" type="range" min="0" max="3" step="0.1" value="1" />
+  </label>
+  <p class="label">Chances for the word after “{word}”:</p>
+  <div class="bars" data-bars></div>
+</div>
+
+<style>
+  .temperature { margin: 1.5rem 0; }
+  .slider { display: block; }
+  .pos { width: 100%; }
+  .label { margin: 0.6rem 0 0.3rem; }
+</style>
+
+<style is:global>
+  .temperature .bar-row { display: grid; grid-template-columns: 3.5rem 1fr 3rem; gap: 0.6rem; align-items: center; margin: 0.25rem 0; }
+  .temperature .bar { height: 1rem; background: var(--ok); border-radius: 3px; }
+  .temperature .pct { text-align: right; }
+</style>
+
+<script>
+  import { TRAINING_TEXT, pairsOf, countPairs, chancesAt } from '../lib/bigram';
+
+  const counts = countPairs(pairsOf(TRAINING_TEXT));
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  document.querySelectorAll<HTMLElement>('.temperature').forEach((root) => {
+    const pos = root.querySelector<HTMLInputElement>('.pos')!;
+    const tEl = root.querySelector<HTMLElement>('[data-t]')!;
+    const bars = root.querySelector<HTMLElement>('[data-bars]')!;
+    const draw = () => {
+      const t = Number(pos.value);
+      tEl.textContent = t.toFixed(1);
+      bars.innerHTML = chancesAt(counts, root.dataset.word!, t).map(({ word, chance }) => `<div class="bar-row">
+        <span>${esc(word)}</span><span><div class="bar" style="width:${(chance * 100).toFixed(1)}%"></div></span>
+        <span class="pct">${Math.round(chance * 100)}%</span></div>`).join('');
+    };
+    pos.addEventListener('input', draw);
+    draw();
+  });
+</script>
