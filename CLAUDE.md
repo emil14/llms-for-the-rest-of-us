@@ -6,6 +6,8 @@ When a question asks readers to work out a result, show the evidence and save th
 
 Bring back the relevant piece of a previous widget when a new example builds on it. When a widget shows several numbers, name the source the question uses.
 
+Animate computations step by step when motion helps readers follow the changes. Keep the steps readable with reduced motion.
+
 Mix short, medium, and long lessons. Use lesson 1 as a short reference and lesson 3 as a medium-long reference. Go at most two sections beyond lesson 3.
 
 Every reply that shares a lesson or a page update includes a direct, clickable link to that page on the Harness dev server (`http://localhost:4322`), even if the link was already shared or the page is already open.

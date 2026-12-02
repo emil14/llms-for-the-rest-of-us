@@ -1,14 +1,24 @@
 ---
-// Writes a sentence from "The cat": roll the die for the last word, add the word, repeat.
-// Stops at a word nothing ever came after. Every sentence is marked new or "in the text".
+import { TRAINING_TEXT } from '../lib/bigram';
 ---
 <div class="writer">
+  <p class="label">Training text</p>
+  <ul class="sentences">
+    {TRAINING_TEXT.map((sentence) => <li>{sentence}</li>)}
+  </ul>
   <button type="button" class="widget-button" data-write>Write a sentence</button>
-  <div class="steps" data-steps></div>
-  <p class="result" data-result hidden></p>
+  <div data-run hidden>
+    <p class="result"><b data-sentence></b>{' '}<span class="tag" data-tag hidden></span></p>
+    <div class="step-row"><small>last word</small><small>die faces</small><small>add</small></div>
+    <div data-steps></div>
+    <p role="status" data-stop></p>
+  </div>
   <div data-history hidden>
-    <p class="label">All sentences so far:</p>
-    <ol class="history" data-list></ol>
+    <p class="label">All attempts</p>
+    <ol class="sentences" data-list></ol>
+  </div>
+  <div data-quiz hidden>
+    <slot />
   </div>
 </div>
 
@@ -16,15 +26,17 @@
   .writer { margin: 1.5rem 0; }
   .result { font-size: 1.2rem; margin: 0.8rem 0; }
   .label { margin: 0.5rem 0 0.2rem; color: var(--muted); }
-  .history { margin: 0; padding-left: 1.5rem; }
+  .sentences { margin: 0; padding-left: 1.5rem; }
+  [aria-disabled="true"] { cursor: default; opacity: 0.6; }
 </style>
 
 <style is:global>
-  .writer .step-row { display: grid; grid-template-columns: 4.5rem 1fr 4.5rem; gap: 0.6rem; align-items: center;
+  .writer .step-row { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr) 3rem; gap: 0.6rem; align-items: center;
     padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
   .writer .step-row .face { min-width: 2.6rem; font-size: 0.85rem; padding: 0.1rem 0.3rem; }
+  .writer .step-row .face.hit { border-width: 1px; outline: 1px solid var(--ok); }
   .writer .step-row small { color: var(--muted); }
-  .writer .tag { font-size: 0.9rem; border-radius: 4px; padding: 0 0.3rem; margin-left: 0.4rem; }
+  .writer .tag { font-size: 0.9rem; border-radius: 4px; padding: 0 0.3rem; margin-left: 0.2rem; }
   .writer .tag.new { color: var(--ok); border: 2px solid var(--ok); font-weight: 600; }
   .writer .tag.seen { color: var(--muted); border: 1px solid var(--line); }
 </style>
@@ -38,38 +50,59 @@
   const MAX_WORDS = 12;
 
   document.querySelectorAll<HTMLElement>('.writer').forEach((root) => {
+    const button = root.querySelector<HTMLButtonElement>('[data-write]')!;
+    const run = root.querySelector<HTMLElement>('[data-run]')!;
     const stepsEl = root.querySelector<HTMLElement>('[data-steps]')!;
-    const result = root.querySelector<HTMLElement>('[data-result]')!;
+    const sentenceEl = root.querySelector<HTMLElement>('[data-sentence]')!;
+    const tag = root.querySelector<HTMLElement>('[data-tag]')!;
+    const stop = root.querySelector<HTMLElement>('[data-stop]')!;
     const history = root.querySelector<HTMLElement>('[data-history]')!;
     const list = root.querySelector<HTMLElement>('[data-list]')!;
+    const quiz = root.querySelector<HTMLElement>('[data-quiz]')!;
 
-    root.querySelector('[data-write]')!.addEventListener('click', () => {
-      const words = ['the', 'cat'];
-      const rows: string[] = [];
-      let stop = '';
-      while (!stop) {
-        const last = words[words.length - 1];
-        const faces = facesAfter(counts, last);
-        if (!faces.length) stop = `Stop: nothing ever came after “${esc(last)}”.`;
-        else if (words.length === MAX_WORDS) stop = `Stop: ${MAX_WORDS} words is enough.`;
-        else {
-          const hit = Math.floor(Math.random() * faces.length);
-          words.push(faces[hit]);
-          rows.push(`<div class="step-row"><span><small>after</small> <b>${esc(last)}</b></span>
-            <span class="faces">${faces.map((f, i) => `<span class="face${i === hit ? ' hit' : ''}">${esc(f)}</span>`).join('')}</span>
-            <span>→ <b>${esc(faces[hit])}</b></span></div>`);
-        }
+    button.addEventListener('click', async () => {
+      if (button.hasAttribute('aria-disabled')) return;
+
+      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const words = ['The', 'cat'];
+      let last = 'cat';
+      let faces = facesAfter(counts, last);
+
+      button.setAttribute('aria-disabled', 'true');
+      run.hidden = false;
+      stepsEl.replaceChildren();
+      sentenceEl.textContent = words.join(' ');
+      tag.hidden = true;
+      stop.textContent = '';
+
+      while (faces.length && words.length < MAX_WORDS) {
+        if (animate) await new Promise((resolve) => setTimeout(resolve, 180));
+        const hit = Math.floor(Math.random() * faces.length);
+        const next = faces[hit];
+        stepsEl.insertAdjacentHTML('beforeend', `<div class="step-row"><b>${esc(last)}</b>
+          <span class="faces">${faces.map((face, i) => `<span class="face${i === hit ? ' hit' : ''}">${esc(face)}</span>`).join('')}</span>
+          <b>${esc(next)}</b></div>`);
+        words.push(next);
+        sentenceEl.textContent = words.join(' ');
+        last = next;
+        faces = facesAfter(counts, last);
       }
-      stepsEl.innerHTML = '<p>Start: <b>The cat</b></p>' + rows.join('') + `<p>${stop}</p>`;
 
       const sentence = words.join(' ');
-      const isNew = !known.has(sentence);
-      const shown = esc(sentence[0].toUpperCase() + sentence.slice(1));
-      const tag = isNew ? '<span class="tag new">★ new</span>' : '<span class="tag seen">in the text</span>';
-      result.hidden = false;
-      result.innerHTML = `${shown}${tag}`;
+      const cutOff = faces.length > 0;
+      const isNew = !cutOff && !known.has(sentence.toLowerCase());
+      const label = cutOff ? 'cut off' : isNew ? '★ new' : 'in the text';
+      const tagClass = `tag ${isNew ? 'new' : 'seen'}`;
+      tag.textContent = label;
+      tag.className = tagClass;
+      tag.hidden = false;
+      stop.textContent = cutOff
+        ? `Stopped at the ${MAX_WORDS}-word limit. Try again.`
+        : `Nothing follows “${last}” in the training text.`;
       history.hidden = false;
-      list.insertAdjacentHTML('beforeend', `<li>${shown}${tag}</li>`);
+      list.insertAdjacentHTML('beforeend', `<li>${esc(sentence)} <span class="${tagClass}">${label}</span></li>`);
+      if (isNew) quiz.hidden = false;
+      button.removeAttribute('aria-disabled');
     });
   });
 </script>

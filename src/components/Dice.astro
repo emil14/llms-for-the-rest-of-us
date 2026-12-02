@@ -14,6 +14,7 @@ const faces = facesAfter(counts, word);
       {row.map(([next, count]) => <span class="count">{next} ×{count}</span>)}
     </td></tr></tbody>
   </table>
+  <slot />
   <p class="label">Faces of the die</p>
   <div class="faces">{faces.map((face) => <span class="face">{face}</span>)}</div>
   <button type="button" class="widget-button" data-roll="1">Roll</button>

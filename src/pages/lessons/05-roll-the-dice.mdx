@@ -33,18 +33,33 @@ After "the", the program from lesson 4 says…
 
 Ask that program to write a sentence starting with "The", and you get "The cat sat on the cat sat on the cat…". Every time.
 
+<Dice>
+
+Every time the program reaches `the`, it picks `cat` again. That's the biggest count in this row from lesson 4.
+
 Ask ChatGPT the same question in two fresh chats. The answers can differ. How?
 
-This time, roll a die to pick the next word. Take the row for `the` from lesson 4 and give each word as many faces as its count. Click **Roll** a few times, then **Roll 60 times** to watch the tally grow.
+Use the same counts to make a die. Each count tells us how many faces to give that word.
 
-<Dice />
+```python
+from random import choice
+
+faces = []
+for word, count in counts["the"].items():
+    faces += [word] * count
+next_word = choice(faces)  # pick one face at random
+```
+
+Every face has the same chance. `cat` gets two faces because its count is `2`. Click **Roll**, then **Roll 60 times**.
+
+</Dice>
 
 Look at the six faces. What's the chance of rolling `cat` on the next roll?
 
 <Choice
   options={["1 of 6", "2 of 6", "6 of 6"]}
   answer="2 of 6"
-  why="Two of the six faces say `cat`, so its chance is `2 of 6` on every roll. The tally shows what happened in the rolls you tried."
+  why="`cat` has two of the six faces. Its chance is `2 of 6`, twice the chance of a word with one face. The tally shows what happened in your rolls."
   hint="Use the row of die faces above the Roll button. Count the faces that say `cat`."
 />
 
@@ -54,20 +69,24 @@ Look at the six faces. What's the chance of rolling `cat` on the next roll?
 
 ## Write a sentence
 
-A chance like "2 of 6" is a **probability**. Picking a word by rolling is **sampling**.
+Start with `The cat`. Roll the die for `cat` and add what comes up. Repeat with the new last word. Stop when there's no die to roll.
 
-Now the program writes. It starts with "The cat", rolls the die for the last word, adds that word, and rolls again. It stops on a word that nothing ever came after, like "rug". Click **Write a sentence** a few times.
+After `cat`, the text had `sat` twice. So both faces of the die for `cat` say `sat`.
 
-<Writer />
+Click **Write a sentence** until you see **★ new**.
+
+<Writer>
 
 Can the program write a sentence that wasn't in the text?
 
 <Choice
   options={["Yes", "No"]}
   answer="Yes"
-  why="It glues together pairs it has seen. “The cat sat on the mat” has only seen pairs, but the sentence itself is new."
-  hint="Click until a sentence is marked ★ new."
+  why="The text says `The dog sat on the mat`. The program can write `The cat sat on the mat` by using `The cat` from one sentence and `the mat` from another."
+  hint="Compare your ★ new sentence with the three lines of training text."
 />
+
+</Writer>
 
 </Step>
 
@@ -75,7 +94,7 @@ Can the program write a sentence that wasn't in the text?
 
 ## What just happened
 
-- An LLM gives every possible next word a **probability**, then **samples**: picks at random, so likely words come up more often. That's how the same question can get different answers.
-- Repeat "pick a word, add it, pick again", and the program writes text, including sentences it never saw.
+- Each last word has its own counts. Those counts act as **weights**. Divide a word's count by the total to get its chance, or **probability**. After `the`, that's `2 / 6` for `cat`.
+- Picking at random using those chances is **sampling**. An LLM can sample one piece of text at a time, so the same question can get different answers.
 
 </Step>
