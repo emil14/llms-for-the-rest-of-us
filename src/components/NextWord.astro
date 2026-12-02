@@ -1,13 +1,14 @@
 ---
 // Text becomes training data: at each cursor position, the text before it is the input
 // and the next word is the right answer. `editable` lets the reader supply the sentence.
-// With `guess`, a program always answers that word; rows show ✓/✗ and the mistakes.
+// With `guess`, a program always answers that word; with `learned`, it answers what most
+// often came after the last word in lesson 4's text. Rows show ✓/✗.
 import NumberAnswer from './NumberAnswer.astro';
 
-interface Props { sentence?: string; editable?: boolean; guess?: string }
-const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.props;
+interface Props { sentence?: string; editable?: boolean; guess?: string; learned?: boolean }
+const { sentence = 'The cat sat on the mat', editable = false, guess, learned = false } = Astro.props;
 ---
-<div class="next-word" data-sentence={sentence} data-guess={guess}>
+<div class="next-word" data-sentence={sentence} data-guess={guess} data-learned={learned ? '' : undefined}>
   {editable && (
     <form class="sentence-form">
       <label class="type">Your sentence <input type="text" value={sentence} placeholder="Dogs bark, cats sleep." /></label>
@@ -61,17 +62,18 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
 </style>
 
 <script>
-  const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
-  const splitWords = (text: string) => [...segmenter.segment(text)]
-    .filter((part) => part.isWordLike)
-    .map((part) => part.segment);
-  const clean = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+  import { TRAINING_TEXT, splitWords, clean, pairsOf, countPairs, mostOften } from '../lib/bigram';
+
+  const learnedCounts = countPairs(pairsOf(TRAINING_TEXT));
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   document.querySelectorAll<HTMLElement>('.next-word').forEach((root) => {
     const pos = root.querySelector<HTMLInputElement>('.pos')!;
-    const guess = root.dataset.guess;
+    const fixed = root.dataset.guess;
+    const learned = root.dataset.learned !== undefined;
+    const programSays = (before: string[]) =>
+      learned ? mostOften(learnedCounts, before[before.length - 1]) ?? '?' : fixed;
     const wordsEl = root.querySelector<HTMLElement>('[data-words]')!;
     const rowsEl = root.querySelector<HTMLElement>('[data-rows]')!;
     const score = root.querySelector<HTMLElement>('[data-score]')!;
@@ -91,6 +93,7 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
 
       rowsEl.innerHTML = words.slice(1, k + 1).map((answer, i) => {
         const input = `${esc(words.slice(0, i + 1).join(' '))} ___`;
+        const guess = programSays(words.slice(0, i + 1));
         if (!guess) return `<div class="row plain"><span class="n">${i + 1}</span><span>${input}</span><span>→ <b>${esc(answer)}</b></span></div>`;
         const ok = clean(answer) === clean(guess);
         return `<div class="row guess ${ok ? 'ok' : 'bad'}"><span class="n">${i + 1}</span><span>${input}</span>
@@ -100,7 +103,7 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
 
       const end = k === total ? 'End of sentence. ' : '';
       const progress = `${end}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
-      score.textContent = guess ? progress : `${count(words.length, 'word')}. ${progress}`;
+      score.textContent = fixed || learned ? progress : `${count(words.length, 'word')}. ${progress}`;
     };
 
     pos.addEventListener('input', draw);

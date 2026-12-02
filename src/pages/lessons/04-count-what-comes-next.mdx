@@ -1,0 +1,87 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 4. Count what comes next
+---
+import PairCounts from '../../components/PairCounts.astro';
+import NextWord from '../../components/NextWord.astro';
+import NumberAnswer from '../../components/NumberAnswer.astro';
+import Choice from '../../components/Choice.astro';
+import Step from '../../components/Step.astro';
+
+First, two things from lesson 3.
+
+The program that always says "the" made 4 mistakes. That number is its…
+
+<Choice
+  options={["parameter", "loss", "label"]}
+  answer="loss"
+  why="How often a program guesses wrong is its loss."
+  hint="Lesson 2 looked for the `X` where this number is smallest."
+/>
+
+Who labeled the next-word examples?
+
+<Choice
+  options={["A person, by hand", "Nobody: the next word is the answer"]}
+  answer="Nobody: the next word is the answer"
+  why="Any text gives examples with right answers, for free."
+  hint="Did anyone write the arrows by hand, or did the slider make them?"
+/>
+
+<Step>
+
+## A program that reads first
+
+"Always the" ignores the text. Here's a smarter program. First it reads some text and counts what came right after each word. Then, to guess the next word, it takes the last word and says what came after it most often.
+
+Move the slider to let it read these three sentences, one pair of words at a time.
+
+<PairCounts />
+
+After "the", what does the program say?
+
+<Choice
+  options={["cat", "dog", "mat"]}
+  answer="cat"
+  why="`cat ×2` is the biggest count in the row for `the`."
+  hint="Move the slider to the end and look at the row for `the`."
+/>
+
+</Step>
+
+<Step>
+
+## Is it better?
+
+The sentence from lesson 3. In every row the program takes the last word before the gap and says what came after it most often.
+
+<NextWord learned />
+
+Move the slider to the end. How many mistakes does it make?
+
+<NumberAnswer
+  answer={1}
+  why="Only the last row is wrong. “Always the” made 4 mistakes, so this program's loss is smaller."
+  hint="Count the rows marked ✗."
+/>
+
+Why did it say "cat" in the last row?
+
+<Choice
+  options={["It picked a random word", "It only looks at the last word, “the”", "The text had “on the cat” in it"]}
+  answer="It only looks at the last word, “the”"
+  why="After `the` it always says `cat`. The words before `the` don't matter to it."
+  hint="Look at the row for `the` in the table above."
+/>
+
+</Step>
+
+<Step>
+
+## What just happened
+
+- The counts are the program's **parameters**. Nobody wrote them by hand: the program got them by reading text. That's **training**, and the text is the training data.
+- On the lesson 3 sentence, the loss went from 4 to 1.
+- A program that guesses from the last word only is a **bigram model** (bigram: a pair of words). An LLM looks at all the text before the gap, not just the last word.
+
+</Step>

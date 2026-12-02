@@ -1,0 +1,78 @@
+---
+// The program reads a text one word pair at a time and counts what came after each word.
+---
+<div class="pair-counts">
+  <div class="text" data-text></div>
+  <label class="slider">Pairs read <input class="pos" type="range" min="0" value="0" /></label>
+  <p class="progress" data-progress></p>
+  <table>
+    <thead><tr><th>word</th><th>what came next</th></tr></thead>
+    <tbody data-table></tbody>
+  </table>
+</div>
+
+<style>
+  .pair-counts { margin: 1.5rem 0; }
+  .text { font-size: 1.15rem; line-height: 1.9; margin-bottom: 0.75rem; }
+  .slider { display: block; color: var(--muted); }
+  .pos { width: 100%; }
+  .progress { margin: 0.3rem 0 0.75rem; }
+</style>
+
+<style is:global>
+  .pair-counts .text .read { color: var(--ok); }
+  .pair-counts .text .ahead { color: var(--muted); opacity: 0.5; }
+  .pair-counts .text .now { color: var(--ok); font-weight: 600; border: 2px dashed var(--ok);
+    border-radius: 4px; padding: 0 0.2rem; }
+  .pair-counts .cell { display: inline-block; margin-right: 0.8rem; }
+  .pair-counts .cell.new { font-weight: 600; color: var(--ok); }
+</style>
+
+<script>
+  import { TRAINING_TEXT, splitWords, pairsOf, countPairs } from '../lib/bigram';
+
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  document.querySelectorAll<HTMLElement>('.pair-counts').forEach((root) => {
+    const pos = root.querySelector<HTMLInputElement>('.pos')!;
+    const textEl = root.querySelector<HTMLElement>('[data-text]')!;
+    const progress = root.querySelector<HTMLElement>('[data-progress]')!;
+    const table = root.querySelector<HTMLElement>('[data-table]')!;
+    const sentences = TRAINING_TEXT.map(splitWords);
+    const pairs = pairsOf(TRAINING_TEXT);
+    pos.max = String(pairs.length);
+
+    const draw = () => {
+      const k = Number(pos.value);
+      const current = pairs[k - 1];
+      // A word counts as read once the pair it starts is read; the current pair is boxed.
+      const readUpTo = (si: number) => pairs.filter((p, i) => i < k && p.sentence === si).length;
+      textEl.innerHTML = sentences.map((words, si) => {
+        const read = readUpTo(si);
+        const isNow = current?.sentence === si;
+        return words.map((w, wi) => {
+          if (isNow && wi === current.at + 1) return '';
+          if (isNow && wi === current.at) return `<span class="now">${esc(w)} ${esc(words[wi + 1])}</span>`;
+          return `<span class="${read > 0 && wi <= read ? 'read' : 'ahead'}">${esc(w)}</span>`;
+        }).filter(Boolean).join(' ');
+      }).join('<br>');
+
+      const counts = countPairs(pairs.slice(0, k));
+      table.innerHTML = [...counts].map(([word, row]) => `<tr><td><b>${esc(word)}</b></td><td>${
+        [...row].map(([next, n]) => {
+          const isNew = current && current.word === word && current.next === next;
+          return `<span class="cell${isNew ? ' new' : ''}">${esc(next)} ×${n}</span>`;
+        }).join('')
+      }</td></tr>`).join('') || '<tr><td colspan="2">Nothing read yet. Move the slider.</td></tr>';
+
+      progress.textContent = k === 0
+        ? `0 of ${pairs.length} pairs read.`
+        : k === pairs.length
+          ? `All ${pairs.length} pairs read.`
+          : `${k} of ${pairs.length} pairs read. Now: “${current.word}” → “${current.next}”.`;
+    };
+
+    pos.addEventListener('input', draw);
+    draw();
+  });
+</script>
