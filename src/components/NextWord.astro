@@ -21,6 +21,7 @@ const { sentence = 'The cat sat on the mat', editable = false, guess, learned = 
     <p class="words" data-words></p>
     <input class="pos" type="range" min="1" max="1" value="1" aria-label="Example position" />
     <div class="rows" data-rows></div>
+    {learned && <p class="lookup" data-lookup></p>}
     <p class="score" data-score aria-live={editable ? 'polite' : undefined}></p>
     {editable && (
       <>
@@ -59,6 +60,12 @@ const { sentence = 'The cat sat on the mat', editable = false, guess, learned = 
   .next-word .row.ok .mark { color: var(--ok); }
   .next-word .row.bad .mark { color: var(--bad); }
   .next-word .row .n, .next-word .row small { color: var(--muted); }
+  .next-word .row .last { text-decoration: underline; text-underline-offset: 3px; }
+  .next-word .row.shown { background: var(--code); }
+  .next-word .lookup { background: var(--code); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.5rem 0 0; }
+  .next-word .lookup .cell { display: inline-block; margin-right: 0.6rem; }
+  .next-word .lookup .pick { color: var(--ok); font-weight: 600; border: 2px solid var(--ok);
+    border-radius: 4px; padding: 0 0.25rem; }
 </style>
 
 <script>
@@ -92,11 +99,15 @@ const { sentence = 'The cat sat on the mat', editable = false, guess, learned = 
       }).join(' ');
 
       rowsEl.innerHTML = words.slice(1, k + 1).map((answer, i) => {
-        const input = `${esc(words.slice(0, i + 1).join(' '))} ___`;
-        const guess = programSays(words.slice(0, i + 1));
+        const before = words.slice(0, i + 1);
+        // The learned program only looks at the last word, so that word is underlined.
+        const input = learned
+          ? `${esc(before.slice(0, -1).join(' '))} <span class="last">${esc(before[i])}</span> ___`
+          : `${esc(before.join(' '))} ___`;
+        const guess = programSays(before);
         if (!guess) return `<div class="row plain"><span class="n">${i + 1}</span><span>${input}</span><span>→ <b>${esc(answer)}</b></span></div>`;
         const ok = clean(answer) === clean(guess);
-        return `<div class="row guess ${ok ? 'ok' : 'bad'}"><span class="n">${i + 1}</span><span>${input}</span>
+        return `<div class="row guess ${ok ? 'ok' : 'bad'}" data-i="${i}"><span class="n">${i + 1}</span><span>${input}</span>
           <span><small>program:</small> <b>${esc(guess)}</b></span><span><small>right:</small> ${esc(answer)}</span>
           <span class="mark">${ok ? '✓' : '✗'}</span></div>`;
       }).join('');
@@ -104,7 +115,34 @@ const { sentence = 'The cat sat on the mat', editable = false, guess, learned = 
       const end = k === total ? 'End of sentence. ' : '';
       const progress = `${end}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
       score.textContent = fixed || learned ? progress : `${count(words.length, 'word')}. ${progress}`;
+      explain(k - 1);
     };
+
+    // Learned mode: show how the program picked its word for one row (the newest, or the hovered one).
+    const lookup = root.querySelector<HTMLElement>('[data-lookup]');
+    const explain = (i: number) => {
+      if (!lookup) return;
+      rowsEl.querySelectorAll<HTMLElement>('.row').forEach((row) => row.classList.toggle('shown', row.dataset.i === String(i)));
+      if (i < 0) {
+        lookup.hidden = true;
+        return;
+      }
+      lookup.hidden = false;
+      const last = clean(words[i]);
+      const pick = mostOften(learnedCounts, last);
+      const cells = [...(learnedCounts.get(last) ?? [])].map(([next, n]) =>
+        `<span class="cell${next === pick ? ' pick' : ''}">${esc(next)} ×${n}</span>`).join('');
+      lookup.innerHTML = cells
+        ? `Row ${i + 1}: the last word is <b>${esc(last)}</b>. In the text, after “${esc(last)}” came: ${cells}<br>Biggest count: <b>${esc(pick!)}</b>.`
+        : `Row ${i + 1}: the last word is <b>${esc(last)}</b>. The text never had it, so the program has no guess.`;
+    };
+    if (lookup) {
+      rowsEl.addEventListener('mouseover', (event) => {
+        const row = (event.target as HTMLElement).closest<HTMLElement>('.row');
+        if (row) explain(Number(row.dataset.i));
+      });
+      rowsEl.addEventListener('mouseleave', () => explain(Math.min(Number(pos.value), words.length - 1) - 1));
+    }
 
     pos.addEventListener('input', draw);
     const form = root.querySelector<HTMLFormElement>('.sentence-form');

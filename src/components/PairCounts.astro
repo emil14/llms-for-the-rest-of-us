@@ -25,7 +25,10 @@
   .pair-counts .text .now { color: var(--ok); font-weight: 600; border: 2px dashed var(--ok);
     border-radius: 4px; padding: 0 0.2rem; }
   .pair-counts .cell { display: inline-block; margin-right: 0.8rem; }
-  .pair-counts .cell.new { font-weight: 600; color: var(--ok); }
+  .pair-counts .cell.new { font-weight: 600; color: var(--ok); border: 2px dashed var(--ok);
+    border-radius: 4px; padding: 0 0.2rem; }
+  .pair-counts tr.now td:first-child b { color: var(--ok); border: 2px dashed var(--ok);
+    border-radius: 4px; padding: 0 0.2rem; }
 </style>
 
 <script>
@@ -58,7 +61,7 @@
       }).join('<br>');
 
       const counts = countPairs(pairs.slice(0, k));
-      table.innerHTML = [...counts].map(([word, row]) => `<tr><td><b>${esc(word)}</b></td><td>${
+      table.innerHTML = [...counts].map(([word, row]) => `<tr class="${current?.word === word ? 'now' : ''}"><td><b>${esc(word)}</b></td><td>${
         [...row].map(([next, n]) => {
           const isNew = current && current.word === word && current.next === next;
           return `<span class="cell${isNew ? ' new' : ''}">${esc(next)} ×${n}</span>`;
