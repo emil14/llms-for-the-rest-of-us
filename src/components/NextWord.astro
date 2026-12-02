@@ -89,21 +89,18 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
         return `<span class="${state}">${esc(w)}</span>`;
       }).join(' ');
 
-      let mistakes = 0;
       rowsEl.innerHTML = words.slice(1, k + 1).map((answer, i) => {
         const input = `${esc(words.slice(0, i + 1).join(' '))} ___`;
         if (!guess) return `<div class="row plain"><span class="n">${i + 1}</span><span>${input}</span><span>→ <b>${esc(answer)}</b></span></div>`;
         const ok = clean(answer) === clean(guess);
-        if (!ok) mistakes++;
         return `<div class="row guess ${ok ? 'ok' : 'bad'}"><span class="n">${i + 1}</span><span>${input}</span>
           <span><small>program:</small> <b>${esc(guess)}</b></span><span><small>right:</small> ${esc(answer)}</span>
           <span class="mark">${ok ? '✓' : '✗'}</span></div>`;
       }).join('');
 
       const end = k === total ? 'End of sentence. ' : '';
-      score.textContent = guess
-        ? `${end}${count(mistakes, 'mistake')} in ${count(k, 'example')}.`
-        : `${count(words.length, 'word')}. ${end}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
+      const progress = `${end}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
+      score.textContent = guess ? progress : `${count(words.length, 'word')}. ${progress}`;
     };
 
     pos.addEventListener('input', draw);
