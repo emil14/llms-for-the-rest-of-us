@@ -11,22 +11,22 @@ const next = lessons[i + 1];
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{frontmatter.title} · LLM under the hood</title>
+    <title>{frontmatter.title} · LLMs for the Rest of Us</title>
   </head>
   <body>
     <main>
-      <nav><a href="/">LLM under the hood</a></nav>
+      <nav><a href="/">LLMs for the Rest of Us</a></nav>
       <h1>{frontmatter.title}</h1>
       <slot />
       <div class="next pager">
-        <span>{prev && <a href={`${prev.url}/`}>← {prev.frontmatter.title}</a>}</span>
+        <span>{prev && <a class="after-solve" hidden href={`${prev.url}/`}>← {prev.frontmatter.title}</a>}</span>
         {next && <span class="locked">Answer the questions to go on.</span>}
         {next && <span class="after-solve" hidden><a href={`${next.url}/`}>{next.frontmatter.title} →</a></span>}
       </div>
     </main>
     <script>
       // Each .step opens once every question above it is solved.
-      // The "next" link opens once all questions are solved; that is remembered per page.
+      // The footer links open once all questions are solved; that is remembered per page.
       const key = `solved:${location.pathname}`;
       const update = () => {
         const qs = [...document.querySelectorAll<HTMLElement>('.q')];

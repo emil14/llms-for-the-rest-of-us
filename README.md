@@ -1,4 +1,6 @@
-# LLM under the hood
+# LLMs for the Rest of Us
+
+Dumb examples first.
 
 A textbook on how LLMs work, for people with no ML background. Knowing what happens inside helps you build products on top of LLMs, vibe-code, and use them day to day.
 

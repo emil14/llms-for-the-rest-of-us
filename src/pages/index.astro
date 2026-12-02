@@ -7,11 +7,12 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LLM under the hood</title>
+    <title>LLMs for the Rest of Us</title>
   </head>
   <body>
     <main>
-      <h1>LLM under the hood</h1>
+      <h1>LLMs for the Rest of Us</h1>
+      <p>Dumb examples first.</p>
       <p>How LLMs work, for people with no ML background.</p>
       <ul class="toc">
         {lessons.map((l: any) => <li><a href={l.url}>{l.frontmatter.title}</a></li>)}
