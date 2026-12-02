@@ -39,16 +39,24 @@ The program picks the bold word in each row. Follow `the` → `cat` → `sat` �
 
 Ask ChatGPT the same question in two fresh chats. The answers can differ. How?
 
-Make a die from the `the` row. Write `cat` twice and each other word once, just as the counts say. Each entry in `die` is one face.
+Make a die for each row. Here are two. In the `the` row, `cat ×2` puts `cat` on two faces.
 
 ```python
 from random import choice
 
-die = ["cat", "cat", "rug", "sofa", "dog", "mat"]
+dice = {
+    "the": ["cat", "cat", "rug", "sofa", "dog", "mat"],
+    "cat": ["sat", "sat"],
+}
+
+last_word = "the"
+die = dice[last_word]
 next_word = choice(die)
 ```
 
-`choice` picks one face at random. Each face has the same chance. Click **Roll**, then **Roll 60 times**.
+The last word selects the die. `choice` picks one face at random, each with the same chance. If the last word is `cat`, both faces say `sat`.
+
+Try the die for `the` below. Click **Roll**, then **Roll 60 times**.
 
 </Dice>
 

@@ -6,7 +6,7 @@ When a question asks readers to work out a result, show the evidence and save th
 
 Bring back the relevant piece of a previous widget when a new example builds on it. When a widget shows several numbers, name the source the question uses.
 
-Keep snippets focused on the idea. Use literal inputs when setup syntax would get in the way.
+Keep snippets focused on the idea. Use literal inputs when setup syntax would get in the way. Show a second input when one could make a general rule look like a special case.
 
 Animate computations step by step when motion helps readers follow the changes. Keep the steps readable with reduced motion.
 
