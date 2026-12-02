@@ -5,3 +5,5 @@ Lesson titles stay plain and a bit playful ("Pick a number", "Where do the right
 When a question asks readers to work out a result, show the evidence and save the result for answer feedback.
 
 Mix short, medium, and long lessons. Use lesson 1 as a short reference and lesson 3 as a medium-long reference. Go at most two sections beyond lesson 3.
+
+Every reply that shares a lesson or a page update includes a direct, clickable link to that page on the Harness dev server (`http://localhost:4322`), even if the link was already shared or the page is already open.
