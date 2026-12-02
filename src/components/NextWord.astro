@@ -1,16 +1,32 @@
 ---
 // Text becomes training data: at each cursor position, the text before it is the input
-// and the next word is the right answer. `editable` lets the reader type a sentence.
+// and the next word is the right answer. `editable` shows all examples for the reader's sentence.
 // With `guess`, a program always answers that word; rows show ✓/✗ and the mistakes.
+import NumberAnswer from './NumberAnswer.astro';
+
 interface Props { sentence?: string; editable?: boolean; guess?: string }
 const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.props;
 ---
 <div class="next-word" data-sentence={sentence} data-guess={guess}>
-  {editable && <label class="type">Your sentence: <input type="text" value={sentence} placeholder="type here…" /></label>}
-  <p class="words" data-words></p>
-  <input class="pos" type="range" min="1" max="1" value="1" aria-label="cursor" />
+  {editable ? (
+    <label class="type">Your sentence: <input type="text" value={sentence} placeholder="Dogs bark, cats sleep." /></label>
+  ) : (
+    <>
+      <p class="words" data-words></p>
+      <input class="pos" type="range" min="1" max="1" value="1" aria-label="cursor" />
+    </>
+  )}
   <div class="rows" data-rows></div>
-  <p class="score" data-score></p>
+  <p class="score" data-score aria-live={editable ? 'polite' : undefined}></p>
+  {editable && (
+    <div data-example-question hidden>
+      <p>How many examples did your sentence give?</p>
+      <NumberAnswer
+        why="The first word starts the first example. Each word after it is the answer to one example."
+        hint="Look at the example count just above the question."
+      />
+    </div>
+  )}
 </div>
 
 <style>
@@ -37,32 +53,37 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
 </style>
 
 <script>
+  const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
   const clean = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   document.querySelectorAll<HTMLElement>('.next-word').forEach((root) => {
     const text = root.querySelector<HTMLInputElement>('.type input');
-    const pos = root.querySelector<HTMLInputElement>('.pos')!;
+    const pos = root.querySelector<HTMLInputElement>('.pos');
     const guess = root.dataset.guess;
+    const wordsEl = root.querySelector<HTMLElement>('[data-words]');
+    const rowsEl = root.querySelector<HTMLElement>('[data-rows]')!;
+    const score = root.querySelector<HTMLElement>('[data-score]')!;
+    const question = root.querySelector<HTMLElement>('[data-example-question]');
+    const answerForm = question?.querySelector<HTMLFormElement>('form');
+    const feedback = answerForm?.querySelector<HTMLElement>('.feedback');
 
     const draw = () => {
-      const words = (text ? text.value : root.dataset.sentence!).split(/\s+/).filter(Boolean);
-      const total = words.length - 1;
-      const wordsEl = root.querySelector<HTMLElement>('[data-words]')!;
-      const rowsEl = root.querySelector<HTMLElement>('[data-rows]')!;
-      const score = root.querySelector<HTMLElement>('[data-score]')!;
-      pos.hidden = total < 1;
-      if (total < 1) {
-        wordsEl.textContent = words.join(' ');
-        rowsEl.innerHTML = '';
-        score.textContent = 'Type at least two words.';
-        return;
+      const words = [...segmenter.segment(text?.value ?? root.dataset.sentence!)]
+        .filter((part) => part.isWordLike)
+        .map((part) => part.segment);
+      const total = Math.max(0, words.length - 1);
+      if (pos) {
+        pos.hidden = total === 0;
+        pos.max = String(Math.max(1, total));
       }
-      pos.max = String(total);
-      const k = Math.min(Number(pos.value), total);
+      const k = pos ? Math.min(Number(pos.value), total) : total;
 
-      wordsEl.innerHTML = words.map((w, i) =>
-        i < k ? esc(w) : i === k ? `<span class="next">${esc(w)}</span>` : `<span class="after">${esc(w)}</span>`).join(' ');
+      if (wordsEl) {
+        wordsEl.innerHTML = words.map((w, i) =>
+          i < k ? esc(w) : i === k ? `<span class="next">${esc(w)}</span>` : `<span class="after">${esc(w)}</span>`).join(' ');
+      }
 
       let mistakes = 0;
       rowsEl.innerHTML = words.slice(1, k + 1).map((answer, i) => {
@@ -75,15 +96,22 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
           <span class="mark">${ok ? '✓' : '✗'}</span></div>`;
       }).join('');
 
-      const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
       const end = k === total ? 'End of sentence. ' : '';
       score.textContent = guess
-        ? `${end}${s(mistakes, 'mistake')} in ${s(k, 'example')}.`
-        : `${s(words.length, 'word')}. ${end}${s(k, 'example')}${k === total ? '' : ' so far'}.`;
+        ? `${end}${count(mistakes, 'mistake')} in ${count(k, 'example')}.`
+        : `${count(words.length, 'word')}. ${pos ? end : ''}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
+      if (question && answerForm) {
+        question.hidden = total === 0;
+        answerForm.dataset.answer = total ? String(total) : '';
+      }
     };
 
-    pos.addEventListener('input', draw);
-    text?.addEventListener('input', draw);
+    pos?.addEventListener('input', draw);
+    text?.addEventListener('input', () => {
+      answerForm?.reset();
+      if (feedback) feedback.hidden = true;
+      draw();
+    });
     draw();
   });
 </script>
