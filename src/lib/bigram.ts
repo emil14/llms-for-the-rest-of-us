@@ -41,12 +41,3 @@ export const mostOften = (counts: Map<string, Map<string, number>>, word: string
 // One die face per time a word came after `word`: after "the" → cat, cat, rug, sofa, dog, mat.
 export const facesAfter = (counts: Map<string, Map<string, number>>, word: string) =>
   [...(counts.get(clean(word)) ?? [])].flatMap(([next, n]) => Array<string>(n).fill(next));
-
-// Chances after `word` at a temperature: counts raised to 1/t. At t = 0 the biggest count takes all.
-export const chancesAt = (counts: Map<string, Map<string, number>>, word: string, t: number) => {
-  const row = [...(counts.get(clean(word)) ?? [])];
-  const top = Math.max(...row.map(([, n]) => n));
-  const weights = row.map(([next, n]) => [next, t === 0 ? Number(n === top) : n ** (1 / t)] as const);
-  const total = weights.reduce((sum, [, w]) => sum + w, 0);
-  return weights.map(([next, w]) => ({ word: next, chance: w / total }));
-};

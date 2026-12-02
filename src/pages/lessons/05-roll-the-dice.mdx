@@ -4,7 +4,6 @@ title: 5. Roll the dice
 ---
 import Dice from '../../components/Dice.astro';
 import Writer from '../../components/Writer.astro';
-import Temperature from '../../components/Temperature.astro';
 import Choice from '../../components/Choice.astro';
 import Step from '../../components/Step.astro';
 
@@ -34,19 +33,19 @@ After "the", the program from lesson 4 says…
 
 Ask that program to write a sentence starting with "The", and you get "The cat sat on the cat sat on the cat…". Every time.
 
-ChatGPT gives a different answer each time you ask. How?
+Ask ChatGPT the same question in two fresh chats. The answers can differ. How?
 
-Instead of taking the biggest count, roll a die. After "the", the text had six words. Put each one on a face of a die. Click **Roll** a few times, then **Roll 60 times**.
+This time, roll a die to pick the next word. Take the row for `the` from lesson 4 and give each word as many faces as its count. Click **Roll** a few times, then **Roll 60 times** to watch the tally grow.
 
 <Dice />
 
-What's the chance the die says "cat"?
+Look at the six faces. What's the chance of rolling `cat` on the next roll?
 
 <Choice
   options={["1 of 6", "2 of 6", "6 of 6"]}
   answer="2 of 6"
-  why="Two of the six faces say `cat`. It comes up most often, but not every time."
-  hint="Count the faces that say “cat”."
+  why="Two of the six faces say `cat`, so its chance is `2 of 6` on every roll. The tally shows what happened in the rolls you tried."
+  hint="Use the row of die faces above the Roll button. Count the faces that say `cat`."
 />
 
 </Step>
@@ -74,29 +73,9 @@ Can the program write a sentence that wasn't in the text?
 
 <Step>
 
-## Temperature
-
-Sometimes you want the same answer every time, like pulling a date out of an invoice. Sometimes you want variety, like jokes. A setting called **temperature** changes the chances before the roll. At `1` you get the die from above: `cat` is 2 of 6, or 33%.
-
-<Temperature />
-
-Move the slider to `0`. Which program do you get?
-
-<Choice
-  options={["The one from lesson 4: always the biggest count", "A fair die: every word has the same chance"]}
-  answer="The one from lesson 4: always the biggest count"
-  why="At `0`, `cat` gets 100% and the others get 0%."
-  hint="Look at the chance of “cat” at `0`."
-/>
-
-</Step>
-
-<Step>
-
 ## What just happened
 
-- An LLM gives every possible next word a **probability**, then **samples**: picks at random, so likely words come up more often. That's why the same question gets different answers.
+- An LLM gives every possible next word a **probability**, then **samples**: picks at random, so likely words come up more often. That's how the same question can get different answers.
 - Repeat "pick a word, add it, pick again", and the program writes text, including sentences it never saw.
-- **Temperature** reshapes the chances. At `0` the top word always wins. Higher temperature gives rare words more chance. LLM APIs have this setting.
 
 </Step>
