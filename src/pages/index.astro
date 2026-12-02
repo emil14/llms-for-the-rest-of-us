@@ -11,9 +11,15 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
   </head>
   <body>
     <main>
-      <h1>LLMs for the Rest of Us</h1>
-      <p>Dumb examples first.</p>
-      <p>How LLMs work, for people with no ML background.</p>
+      <header>
+        <h1>LLMs for the Rest of Us</h1>
+        <p class="subtitle">Dumb examples first.</p>
+      </header>
+      <p>
+        How LLMs work, for builders with no ML background.
+        I'm learning this with an LLM and turning our conversations into small interactive lessons.
+        Each idea starts with an example you can try and a question you can answer before you learn the ML term.
+      </p>
       <ul class="toc">
         {lessons.map((lesson: any, index) => (
           <li data-lesson={`${lesson.url}/`}>
@@ -54,3 +60,9 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
     </script>
   </body>
 </html>
+
+<style>
+  header { margin-bottom: 1.5rem; }
+  header h1 { font-size: 2rem; margin-bottom: 0.25rem; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 1.2rem; font-weight: 600; }
+</style>
