@@ -1,5 +1,5 @@
 ---
-import { TRAINING_TEXT, pairsOf, countPairs, clean, facesAfter } from '../lib/bigram';
+import { TRAINING_TEXT, pairsOf, countPairs, clean, facesAfter, mostOften } from '../lib/bigram';
 
 interface Props { word?: string }
 const { word = 'the' } = Astro.props;
@@ -10,9 +10,16 @@ const faces = facesAfter(counts, word);
 <div class="dice">
   <table>
     <thead><tr><th scope="col">word</th><th scope="col">what came next</th></tr></thead>
-    <tbody><tr><td><b>{word}</b></td><td>
-      {row.map(([next, count]) => <span class="count">{next} ×{count}</span>)}
-    </td></tr></tbody>
+    <tbody>
+      {[...counts].map(([previous, nextCounts]) => {
+        const picked = mostOften(counts, previous);
+        return <tr><td><b>{previous}</b></td><td>
+          {[...nextCounts].map(([next, count]) => (
+            <span class:list={['count', { picked: next === picked }]}>{next} ×{count}</span>
+          ))}
+        </td></tr>;
+      })}
+    </tbody>
   </table>
   <slot />
   <p class="label">Faces of the die</p>
@@ -33,6 +40,7 @@ const faces = facesAfter(counts, word);
 <style>
   .dice { margin: 1.5rem 0; }
   .count { display: inline-block; margin-right: 0.8rem; }
+  .picked { font-weight: bold; }
   .label { margin: 0 0 0.4rem; }
   .last { margin: 0.6rem 0 0; font-variant-numeric: tabular-nums; }
   .face.hit { border-width: 1px; outline: 1px solid var(--ok); }

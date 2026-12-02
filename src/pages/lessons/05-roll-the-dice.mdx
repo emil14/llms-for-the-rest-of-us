@@ -35,22 +35,20 @@ Ask that program to write a sentence starting with "The", and you get "The cat s
 
 <Dice>
 
-Every time the program reaches `the`, it picks `cat` again. That's the biggest count in this row from lesson 4.
+The program picks the bold word in each row. Follow `the` → `cat` → `sat` → `on` → `the`. Back at `the`, it picks `cat` again.
 
 Ask ChatGPT the same question in two fresh chats. The answers can differ. How?
 
-Use the same counts to make a die. Each count tells us how many faces to give that word.
+Make a die from the `the` row. Write `cat` twice and each other word once, just as the counts say. Each entry in `die` is one face.
 
 ```python
 from random import choice
 
-faces = []
-for word, count in counts["the"].items():
-    faces += [word] * count
-next_word = choice(faces)  # pick one face at random
+die = ["cat", "cat", "rug", "sofa", "dog", "mat"]
+next_word = choice(die)
 ```
 
-Every face has the same chance. `cat` gets two faces because its count is `2`. Click **Roll**, then **Roll 60 times**.
+`choice` picks one face at random. Each face has the same chance. Click **Roll**, then **Roll 60 times**.
 
 </Dice>
 
@@ -66,6 +64,12 @@ Look at the six faces. What's the chance of rolling `cat` on the next roll?
 </Step>
 
 <Step>
+
+### What just happened
+
+A **probability** is a chance written as a number. For `cat` after `the`, divide the count for `cat` by the total in the `the` row. That's `2 / 6`.
+
+Picking a word at random using those chances is **sampling**.
 
 ## Write a sentence
 
@@ -94,7 +98,7 @@ Can the program write a sentence that wasn't in the text?
 
 ## What just happened
 
-- Each last word has its own counts. Those counts act as **weights**. Divide a word's count by the total to get its chance, or **probability**. After `the`, that's `2 / 6` for `cat`.
-- Picking at random using those chances is **sampling**. An LLM can sample one piece of text at a time, so the same question can get different answers.
+- Each last word has its own counts. Sampling from those counts lets the program write sentences it never saw.
+- An LLM uses probabilities to sample its next piece of text. That's how the same question can get different answers.
 
 </Step>

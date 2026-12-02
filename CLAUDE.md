@@ -6,6 +6,8 @@ When a question asks readers to work out a result, show the evidence and save th
 
 Bring back the relevant piece of a previous widget when a new example builds on it. When a widget shows several numbers, name the source the question uses.
 
+Keep snippets focused on the idea. Use literal inputs when setup syntax would get in the way.
+
 Animate computations step by step when motion helps readers follow the changes. Keep the steps readable with reduced motion.
 
 Mix short, medium, and long lessons. Use lesson 1 as a short reference and lesson 3 as a medium-long reference. Go at most two sections beyond lesson 3.
