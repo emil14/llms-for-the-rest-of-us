@@ -32,7 +32,7 @@ Who labeled the next-word examples?
 
 ## A program that reads first
 
-"Always the" ignores the text. Here's a smarter program in two parts:
+"Always the" ignores the text. A smarter program reads some text first:
 
 ```python
 counts = {}  # for each word: what came right after it, and how many times
@@ -40,17 +40,21 @@ counts = {}  # for each word: what came right after it, and how many times
 def read(text):
     for word, next_word in pairs(text):
         counts[word][next_word] += 1
+```
 
+Move the slider to let `read` go through these three sentences, one pair of words at a time.
+
+<PairCounts />
+
+Then, to guess the next word, the program looks only at the last word:
+
+```python
 def guess(text):
     last_word = text.split()[-1]
     return biggest_count(counts[last_word])
 ```
 
-First `read` goes through some text. Move the slider to let it read these three sentences, one pair of words at a time.
-
-<PairCounts />
-
-Now `guess` gets a text that ends with "the". What does it say?
+`guess` gets a text that ends with "the". What does it say?
 
 <Choice
   options={["cat", "dog", "mat"]}
