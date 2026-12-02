@@ -2,9 +2,9 @@
 
 Dumb examples first.
 
-A textbook on how LLMs work, for people with no ML background. Knowing what happens inside helps you build products on top of LLMs, vibe-code, and use them day to day.
+How LLMs work, for builders with no ML background.
 
-It comes out of conversations with an LLM where every explanation gets simplified until it's clear on first read.
+I kept asking Claude Code to explain ML to me until LLMs stopped feeling like magic, then turned it into lessons for people like me. Usually an ML person explains it. Here a newcomer is the filter: if a page doesn't click for me at once, it gets rewritten.
 
 ```
 npm install
