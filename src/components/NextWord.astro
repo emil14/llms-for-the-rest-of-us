@@ -1,6 +1,6 @@
 ---
 // Text becomes training data: at each cursor position, the text before it is the input
-// and the next word is the right answer. `editable` shows all examples for the reader's sentence.
+// and the next word is the right answer. `editable` lets the reader supply the sentence.
 // With `guess`, a program always answers that word; rows show ✓/✗ and the mistakes.
 import NumberAnswer from './NumberAnswer.astro';
 
@@ -8,38 +8,46 @@ interface Props { sentence?: string; editable?: boolean; guess?: string }
 const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.props;
 ---
 <div class="next-word" data-sentence={sentence} data-guess={guess}>
-  {editable ? (
-    <label class="type">Your sentence: <input type="text" value={sentence} placeholder="Dogs bark, cats sleep." /></label>
-  ) : (
-    <>
-      <p class="words" data-words></p>
-      <input class="pos" type="range" min="1" max="1" value="1" aria-label="cursor" />
-    </>
-  )}
-  <div class="rows" data-rows></div>
-  <p class="score" data-score aria-live={editable ? 'polite' : undefined}></p>
   {editable && (
-    <div data-example-question hidden>
-      <p>How many examples did your sentence give?</p>
-      <NumberAnswer
-        why="The first word starts the first example. Each word after it is the answer to one example."
-        hint="Look at the example count just above the question."
-      />
-    </div>
+    <form class="sentence-form">
+      <label class="type">Your sentence <input type="text" value={sentence} placeholder="Dogs bark, cats sleep." /></label>
+      <button class="sentence-action">Show examples</button>
+      <p class="feedback bad" role="alert" hidden>✗ Enter at least two words, like “Dogs bark.”</p>
+    </form>
   )}
+  <div data-preview hidden={editable}>
+    {editable && <button type="button" class="sentence-action" data-edit>Edit sentence</button>}
+    <p class="words" data-words></p>
+    <input class="pos" type="range" min="1" max="1" value="1" aria-label="Example position" />
+    <div class="rows" data-rows></div>
+    <p class="score" data-score aria-live={editable ? 'polite' : undefined}></p>
+    {editable && (
+      <>
+        <p>How many examples did your sentence give?</p>
+        <NumberAnswer
+          why="The first word starts the first example. Each word after it is the answer to one example."
+          hint="Move the slider to the end and read the example count above."
+        />
+      </>
+    )}
+  </div>
 </div>
 
 <style>
   .next-word { margin: 1.5rem 0; }
   .type input { font: inherit; color: inherit; background: var(--code); border: 1px solid var(--line);
     border-radius: 6px; padding: 0.3rem 0.6rem; width: 100%; margin-top: 0.3rem; }
+  .sentence-action { font: inherit; color: inherit; background: var(--code); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0.3rem 0.7rem; margin-top: 0.5rem; cursor: pointer; }
+  .sentence-action:hover { border-color: var(--muted); }
   .words { font-size: 1.2rem; margin: 1rem 0 0.5rem; }
   .pos { width: 100%; }
   .score { margin: 0.5rem 0 0; }
 </style>
 
 <style is:global>
-  .next-word .words .next { border: 2px dashed var(--ok); border-radius: 4px; padding: 0 0.3rem; color: var(--ok); font-weight: 600; }
+  .next-word .words :is(.earlier, .next) { color: var(--ok); font-weight: 600; }
+  .next-word .words .next { border: 2px dashed var(--ok); border-radius: 4px; padding: 0 0.3rem; }
   .next-word .words .after { color: var(--muted); opacity: 0.5; }
   .next-word .row { display: grid; gap: 0.75rem; align-items: center; padding: 0.3rem 0.6rem;
     margin: 0.3rem 0; border: 1px solid var(--line); border-radius: 6px; font-size: 0.95rem; }
@@ -54,36 +62,32 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
 
 <script>
   const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
+  const splitWords = (text: string) => [...segmenter.segment(text)]
+    .filter((part) => part.isWordLike)
+    .map((part) => part.segment);
   const clean = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   document.querySelectorAll<HTMLElement>('.next-word').forEach((root) => {
-    const text = root.querySelector<HTMLInputElement>('.type input');
-    const pos = root.querySelector<HTMLInputElement>('.pos');
+    const pos = root.querySelector<HTMLInputElement>('.pos')!;
     const guess = root.dataset.guess;
-    const wordsEl = root.querySelector<HTMLElement>('[data-words]');
+    const wordsEl = root.querySelector<HTMLElement>('[data-words]')!;
     const rowsEl = root.querySelector<HTMLElement>('[data-rows]')!;
     const score = root.querySelector<HTMLElement>('[data-score]')!;
-    const question = root.querySelector<HTMLElement>('[data-example-question]');
-    const answerForm = question?.querySelector<HTMLFormElement>('form');
-    const feedback = answerForm?.querySelector<HTMLElement>('.feedback');
+    let words = splitWords(root.dataset.sentence!);
 
     const draw = () => {
-      const words = [...segmenter.segment(text?.value ?? root.dataset.sentence!)]
-        .filter((part) => part.isWordLike)
-        .map((part) => part.segment);
       const total = Math.max(0, words.length - 1);
-      if (pos) {
-        pos.hidden = total === 0;
-        pos.max = String(Math.max(1, total));
-      }
-      const k = pos ? Math.min(Number(pos.value), total) : total;
+      pos.hidden = total === 0;
+      pos.max = String(Math.max(1, total));
+      const k = Math.min(Number(pos.value), total);
 
-      if (wordsEl) {
-        wordsEl.innerHTML = words.map((w, i) =>
-          i < k ? esc(w) : i === k ? `<span class="next">${esc(w)}</span>` : `<span class="after">${esc(w)}</span>`).join(' ');
-      }
+      wordsEl.innerHTML = words.map((w, i) => {
+        if (i === 0) return esc(w);
+        const state = i < k ? 'earlier' : i === k ? 'next' : 'after';
+        return `<span class="${state}">${esc(w)}</span>`;
+      }).join(' ');
 
       let mistakes = 0;
       rowsEl.innerHTML = words.slice(1, k + 1).map((answer, i) => {
@@ -99,19 +103,50 @@ const { sentence = 'The cat sat on the mat', editable = false, guess } = Astro.p
       const end = k === total ? 'End of sentence. ' : '';
       score.textContent = guess
         ? `${end}${count(mistakes, 'mistake')} in ${count(k, 'example')}.`
-        : `${count(words.length, 'word')}. ${pos ? end : ''}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
-      if (question && answerForm) {
-        question.hidden = total === 0;
-        answerForm.dataset.answer = total ? String(total) : '';
-      }
+        : `${count(words.length, 'word')}. ${end}${count(k, 'example')}${k === total ? '' : ' so far'}.`;
     };
 
-    pos?.addEventListener('input', draw);
-    text?.addEventListener('input', () => {
-      answerForm?.reset();
-      if (feedback) feedback.hidden = true;
+    pos.addEventListener('input', draw);
+    const form = root.querySelector<HTMLFormElement>('.sentence-form');
+    if (!form) {
       draw();
+      return;
+    }
+
+    const text = form.querySelector('input')!;
+    const error = form.querySelector<HTMLElement>('.feedback')!;
+    const preview = root.querySelector<HTMLElement>('[data-preview]')!;
+    const answerForm = preview.querySelector<HTMLFormElement>('.number-answer')!;
+    const answerFeedback = answerForm.querySelector<HTMLElement>('.feedback')!;
+
+    text.addEventListener('input', () => {
+      error.hidden = true;
+      text.removeAttribute('aria-invalid');
     });
-    draw();
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const submitted = splitWords(text.value);
+      if (submitted.length < 2) {
+        error.hidden = false;
+        text.setAttribute('aria-invalid', 'true');
+        text.focus();
+        return;
+      }
+
+      words = submitted;
+      pos.value = '1';
+      answerForm.reset();
+      answerFeedback.hidden = true;
+      answerForm.dataset.answer = String(words.length - 1);
+      draw();
+      form.hidden = true;
+      preview.hidden = false;
+      pos.focus();
+    });
+    preview.querySelector('[data-edit]')!.addEventListener('click', () => {
+      preview.hidden = true;
+      form.hidden = false;
+      text.focus();
+    });
   });
 </script>
