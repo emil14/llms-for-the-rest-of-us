@@ -37,7 +37,10 @@ pre { background: var(--code); padding: 0.9rem 1rem; border-radius: 6px; overflo
 details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0.6rem 0; margin: 1rem 0; }
 summary { cursor: pointer; color: var(--muted); }
 ul.toc { list-style: none; padding: 0; }
-ul.toc li { margin: 0.4rem 0; }
+ul.toc li { margin: 0.75rem 0; }
+.toc a[aria-disabled="true"], .toc-hint { color: var(--muted); }
+.toc-hint:not([hidden]) { display: block; }
+.toc-completed { color: var(--ok); margin-left: 0.5rem; }
 .q { margin: 0.75rem 0 1.5rem; }
 .q input, .q button {
   font: inherit; color: inherit; background: var(--code);

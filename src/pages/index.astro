@@ -15,8 +15,42 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
       <p>Dumb examples first.</p>
       <p>How LLMs work, for people with no ML background.</p>
       <ul class="toc">
-        {lessons.map((l: any) => <li><a href={l.url}>{l.frontmatter.title}</a></li>)}
+        {lessons.map((lesson: any, index) => (
+          <li data-lesson={`${lesson.url}/`}>
+            <a role="link" href={index === 0 ? `${lesson.url}/` : undefined} aria-disabled={index > 0 ? 'true' : undefined}>
+              {lesson.frontmatter.title}
+            </a>
+            <small class="toc-completed" hidden>✓ Completed</small>
+            {index > 0 && <small class="toc-hint">Finish lesson {index} to unlock.</small>}
+          </li>
+        ))}
       </ul>
     </main>
+    <script>
+      import { isLessonComplete } from '../lib/solved';
+
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-lesson]')];
+      const update = () => {
+        const completed = rows.map((row) => isLessonComplete(row.dataset.lesson!));
+        const openThrough = completed.lastIndexOf(true) + 1;
+        rows.forEach((row, index) => {
+          const link = row.querySelector('a')!;
+          const hint = row.querySelector<HTMLElement>('.toc-hint');
+          const available = index <= openThrough;
+          if (available) {
+            link.href = row.dataset.lesson!;
+            link.removeAttribute('aria-disabled');
+          } else {
+            link.removeAttribute('href');
+            link.setAttribute('aria-disabled', 'true');
+          }
+          if (hint) hint.hidden = available;
+          row.querySelector<HTMLElement>('.toc-completed')!.hidden = !completed[index];
+        });
+      };
+      window.addEventListener('pageshow', update);
+      window.addEventListener('storage', update);
+      update();
+    </script>
   </body>
 </html>

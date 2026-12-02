@@ -19,19 +19,19 @@ const next = lessons[i + 1];
       <h1>{frontmatter.title}</h1>
       <slot />
       <div class="next pager">
-        <span>{prev && <a class="after-solve" hidden href={`${prev.url}/`}>← {prev.frontmatter.title}</a>}</span>
+        <span>{prev && <a href={`${prev.url}/`}>← {prev.frontmatter.title}</a>}</span>
         {next && <span class="locked">Answer the questions to go on.</span>}
         {next && <span class="after-solve" hidden><a href={`${next.url}/`}>{next.frontmatter.title} →</a></span>}
       </div>
     </main>
     <script>
+      import { isLessonComplete, saveLessonCompletion } from '../lib/solved';
+
       // Each .step opens once every question above it is solved.
-      // The footer links open once all questions are solved; that is remembered per page.
-      const key = `solved:${location.pathname}`;
       const update = () => {
         const qs = [...document.querySelectorAll<HTMLElement>('.q')];
-        if (qs.every((q) => q.dataset.solved)) localStorage.setItem(key, '1');
-        const done = !!localStorage.getItem(key);
+        if (qs.every((q) => q.dataset.solved)) saveLessonCompletion(location.pathname);
+        const done = isLessonComplete(location.pathname);
         document.querySelectorAll<HTMLElement>('.step').forEach((step) => {
           const above = qs.filter((q) => q.compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING);
           step.hidden = !(done || above.every((q) => q.dataset.solved));
@@ -40,6 +40,7 @@ const next = lessons[i + 1];
         document.querySelectorAll<HTMLElement>('.locked').forEach((el) => (el.hidden = done));
       };
       document.addEventListener('q-solved', update);
+      window.addEventListener('pageshow', update);
       update();
     </script>
   </body>
