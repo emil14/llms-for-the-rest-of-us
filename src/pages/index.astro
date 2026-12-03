@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+const description = 'Interactive lessons on how LLMs work, for builders with no ML background.';
 const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true }))
   .sort((a: any, b: any) => a.url.localeCompare(b.url));
 ---
@@ -8,6 +9,9 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>LLMs for the Rest of Us</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="LLMs for the Rest of Us" />
+    <meta property="og:description" content={description} />
   </head>
   <body>
     <main>
@@ -30,6 +34,7 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
           </li>
         ))}
       </ul>
+      <footer><a href="https://github.com/emil14/llms-for-the-rest-of-us">Star on GitHub</a></footer>
     </main>
     <script>
       import { isLessonComplete } from '../lib/solved';
@@ -64,4 +69,5 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
   header { margin-bottom: 1.5rem; }
   header h1 { font-size: 2rem; margin-bottom: 0.25rem; }
   .subtitle { margin: 0; color: var(--muted); font-size: 1.2rem; font-weight: 600; }
+  footer { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
 </style>
