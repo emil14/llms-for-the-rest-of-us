@@ -21,11 +21,22 @@ Habr readers punish anything that reads like an ad. Lead with the idea and a wor
 - Honest scale: five lessons, an experiment, no promises about later chapters.
 - Do not duplicate the same link or call to action in several places.
 
-## Hubs, tags, limits
+## Hubs, tags, limits (checked in the editor, 2026-12-03)
 
-- Hubs: one to five, by topic. Candidates: Artificial Intelligence, Machine Learning, Learning to program. Some hubs have a karma threshold, so check which ones the account can post to.
-- Tags: required, they should say what the article is about (LLM, textbook, Claude, ...). The maximum number is NOT confirmed: check it in the editor and write it here.
-- Official help: https://habr.com/docs/help/publications
+- Required: language, target audience (pick one, e.g. "AI и ML"), hubs, keywords.
+- Hubs: 1 to 5. Used: Искусственный интеллект, Машинное обучение*, Учебный процесс в IT, Natural Language Processing*, Научно-популярное. `*` marks profile hubs.
+- Keywords: 1 to 10. Allowed characters: letters, digits, `- _ . $ + #` and spaces inside a keyword. Type each keyword followed by a comma with NO space after the comma, one at a time; typing them all at once drops most of them.
+- Feed preview (text before "Читать далее"): 100 to 3000 characters, filled from the first paragraphs. Put the course link there so it is clickable in the feed.
+- Cover: taken from the first image (under 1 MB).
+- Format: Пост. Difficulty: Простой.
+- The account has no published articles yet, so the article goes through the Sandbox (moderated, debut posts).
+
+## Editor tricks
+
+- Switching WYSIWYG/Markdown saves an account setting; leave it alone without asking.
+- Fill the body by dispatching a `paste` event with `text/html` into the `.ProseMirror` editor. Headings become h3.
+- Images: use public URLs (`https://raw.githubusercontent.com/emil14/llms-for-the-rest-of-us/master/promo/...`); Habr copies them to habrastorage.
+- GIFs and screenshots: `node promo/record.mjs <out-dir> <lesson-url> writer|shots` (headless Chrome over CDP, no deps), then ffmpeg with real frame timings. See the script.
 
 ## Process
 
