@@ -35,8 +35,10 @@ Habr readers punish anything that reads like an ad. Lead with the idea and a wor
 
 - Switching WYSIWYG/Markdown saves an account setting; leave it alone without asking.
 - Fill the body by dispatching a `paste` event with `text/html` into the `.ProseMirror` editor. Headings become h3.
-- Images: use public URLs (`https://raw.githubusercontent.com/emil14/llms-for-the-rest-of-us/master/promo/...`); Habr copies them to habrastorage.
-- GIFs and screenshots: `node promo/record.mjs <out-dir> <lesson-url> writer|shots` (headless Chrome over CDP, no deps), then ffmpeg with real frame timings. See the script.
+- Images: use public URLs (`https://raw.githubusercontent.com/emil14/llms-for-the-rest-of-us/master/promo/...`); Habr copies them to habrastorage. In an existing draft this happens only after the edit page is reopened: save, reopen `/ru/article/edit/<id>/`, check that every `src` starts with habrastorage.org, save again.
+- The feed preview text and cover are stored separately and do not follow body edits. Update them on the settings step; the cover upload input accepts a local file.
+- Russian copy: avoid calques from English ("и это оказалось отличной идеей", "пока не кликнет"). Say "кубик", not "кость".
+- GIFs and screenshots: `node promo/record.mjs <out-dir> <lesson-url> writer|pairs|shots` (headless Chrome over CDP, no deps), then ffmpeg with real frame timings. See the script.
 
 ## Process
 
