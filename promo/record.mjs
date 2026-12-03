@@ -20,7 +20,7 @@ await send('Page.enable');
 await send('Page.navigate', { url: URL_ });
 await sleep(2500);
 const click = t => ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(t)}); if(!b) return 'missing '+${JSON.stringify(t)}; b.click(); return 'ok'})()`);
-for (const t of ['parameters', 'cat', '2 of 6']) { console.log(t, await click(t)); await sleep(400); }
+for (const t of (MODE === 'pairs' ? ['loss', 'Nobody: the next word is the answer'] : ['parameters', 'cat', '2 of 6'])) { console.log(t, await click(t)); await sleep(400); }
 let n = 0; const times = [];
 const shot = async () => { const c = await ev(`(()=>{const w=document.querySelector('.writer'); const r=w.getBoundingClientRect(); return {x:r.left-16, y:r.top+scrollY-12, width:r.width+32, height:760}})()`); const clip=c; const r = await send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 }, captureBeyondViewport: true }); times.push(Date.now()); writeFileSync(`${OUT}/f${String(n++).padStart(4, '0')}.png`, Buffer.from(r.result.data, 'base64')); };
 if (MODE === 'writer') {
@@ -36,7 +36,21 @@ if (MODE === 'writer') {
     for (let k = 0; k < 10; k++) await shot(clip);
   }
 }
-writeFileSync(`${OUT}/times.json`, JSON.stringify(times)); if (MODE === 'shots') {
+writeFileSync(`${OUT}/times.json`, JSON.stringify(times)); if (MODE === 'pairs') {
+  const max = await ev(`document.querySelector('.pair-counts .pos').max`);
+  const durs = [];
+  const H = await ev(`(()=>{const p=document.querySelector('.pair-counts .pos'); p.value=p.max; p.dispatchEvent(new Event('input')); return document.querySelector('.pair-counts').getBoundingClientRect().height + 24})()`);
+  for (let k = 0; k <= Number(max); k++) {
+    await ev(`(()=>{const p=document.querySelector('.pair-counts .pos'); p.value=${'${k}'}; p.dispatchEvent(new Event('input')); return 1})()`.replace('${k}', k));
+    await sleep(80);
+    const c = await ev(`(()=>{const r=document.querySelector('.pair-counts').getBoundingClientRect(); return {x:r.left-16, y:r.top+scrollY-12, width:r.width+32, height:Math.max(r.height,0)+24}})()`);
+    const r = await send('Page.captureScreenshot', { format: 'png', clip: { ...c, height: H, scale: 1 }, captureBeyondViewport: true });
+    writeFileSync(`${OUT}/p${String(k).padStart(4, '0')}.png`, Buffer.from(r.result.data, 'base64'));
+    durs.push(k === 0 ? 1.2 : k === Number(max) ? 3 : 0.7);
+  }
+  writeFileSync(`${OUT}/durs.json`, JSON.stringify(durs));
+}
+if (MODE === 'shots') {
   const el = async (sel, file, pad = 16) => { const c = await ev('(()=>{const e=' + sel + '; const r=e.getBoundingClientRect(); return {x:r.left-' + pad + ', y:r.top+scrollY-' + pad + ', width:r.width+' + 2*pad + ', height:r.height+' + 2*pad + '}})()'); console.log(file, JSON.stringify(c)); const r = await send('Page.captureScreenshot', { format: 'png', clip: { ...c, scale: 1 }, captureBeyondViewport: true }); writeFileSync(OUT + '/' + file, Buffer.from(r.result.data, 'base64')); };
   await el("document.querySelector('.dice table')", 'counts.png');
   await click('Roll 60 times'); await sleep(3500);
