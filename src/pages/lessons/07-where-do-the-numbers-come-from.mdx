@@ -1,28 +1,28 @@
 ---
 layout: ../../layouts/Lesson.astro
 title: 7. Where do the numbers come from?
-description: "The program finds where each word belongs on its own, just from reading text."
+description: "The program finds each word's embedding on its own, just from reading text."
 published: 2026-12-04
 ---
 import Choice from '../../components/Choice.astro';
+import EmbeddingChance from '../../components/EmbeddingChance.astro';
 import EmbeddingTraining from '../../components/EmbeddingTraining.astro';
 import NumberAnswer from '../../components/NumberAnswer.astro';
-import PositionChance from '../../components/PositionChance.astro';
 import Step from '../../components/Step.astro';
 import { EXAMPLES } from '../../lib/embedding-training';
 
-In lesson 6, the program found that `lynx` is closest to `cat` and borrowed the `cat` die. It used two kinds of numbers: the counts on the die, and positions like `lynx = [5, 8, 8]`.
+In lesson 6, the program found that `lynx` is closest to `cat` and borrowed the `cat` die. It used two kinds of numbers: the counts on the die, and embeddings like `lynx = [5, 8, 8]`.
 
 Where did each kind come from?
 
 <Choice
   options={[
     "Both came from reading text",
-    "Counts from reading text, positions written by us",
+    "Counts from reading text, embeddings written by us",
     "Both written by us",
   ]}
-  answer="Counts from reading text, positions written by us"
-  why="The program counted pairs of words in lesson 4. The positions we typed in ourselves, and we picked the axes: size, speed, aggression."
+  answer="Counts from reading text, embeddings written by us"
+  why="The program counted pairs of words in lesson 4. The embeddings we typed in ourselves, and we picked what each number means: size, speed, aggression."
   hint="Did the program ever read anything about a lynx's size?"
 />
 
@@ -30,9 +30,9 @@ Where did each kind come from?
 
 ## The problem
 
-Typing positions worked for five animals. A real text has tens of thousands of words: `lynx`, `the`, `sat`, `quickly`. Nobody can type positions for all of them. Nobody knows which axes to pick, either.
+Three numbers each for five animals, we could type by hand. An LLM keeps hundreds or thousands of numbers for every word, and it knows tens of thousands of words: `lynx`, `the`, `sat`, `quickly`. That's millions of numbers. Nobody can type them all, and nobody knows what each one should mean.
 
-So in this lesson, the program finds positions on its own, from text. Here's the text:
+So in this lesson, the program finds embeddings on its own, from text. Here's the text:
 
 <pre>{EXAMPLES.map(({ word, next }) => `${word} ${next}.`).join('\n')}</pre>
 
@@ -40,36 +40,41 @@ So in this lesson, the program finds positions on its own, from text. Here's the
 
 Lesson 1 had the same situation: the code was written, and one number, `X`, was unknown. We do the same here.
 
-Each animal gets one position, a number from 0 to 10. It isn't a count. It's a spot on a line, like `size` in lesson 6, except nobody names the axis.
+To keep it small, each animal's embedding is one number from 0 to 10, a dot on a line like `size` in lesson 6. We don't say what the line means.
 
-The program turns an animal's position into chances for the next word:
+In this text, an animal is followed by one of two words, `hunts` or `runs`. So their chances add up to 100%: whatever `hunts` doesn't get goes to `runs`. The program uses the simplest rule: the bigger the number, the bigger the chance of `hunts`.
 
 ```python
-chance_hunts = position[word] * 10  # percent
-chance_runs = 100 - chance_hunts
+embedding = {"cat": 2, "dog": 1}  # random to start with
+
+chance_hunts = embedding["cat"] * 10  # 2 * 10 = 20%
+chance_runs = 100 - chance_hunts      # 100 - 20 = 80%
 ```
 
-That's why positions go from 0 to 10: times ten, they give 0% to 100%.
+That's why the numbers go from 0 to 10: times ten, they give 0% to 100%.
 
-Move the slider for `cat` until the program is sure of what the text says.
+The text says `cat hunts`. Move the slider until the program is sure of it.
 
-<PositionChance />
+<EmbeddingChance word="cat" />
 
-At what position does `cat` get `hunts` 100%?
+At what number does `cat` get `hunts` 100%?
 
 <NumberAnswer
   answer={10}
   why="`10 * 10 = 100`, so `hunts` gets 100% and `runs` gets 0%."
-  hint="Move the slider until the verdict under the bars shows ✓."
+  hint="Move the slider until the line under the bars shows ✓."
 />
 
-Now click `dog` in the widget. The text says `dog runs`. Where does `dog` belong?
+The text says `dog runs`. Move this slider until the program is sure of it.
 
-<Choice
-  options={["0", "5", "10"]}
-  answer="0"
-  why="At `0`, `hunts` gets 0% and `runs` gets 100%. Words followed by `runs` belong at one end, words followed by `hunts` at the other."
-  hint="Move the slider for dog until the verdict shows ✓."
+<EmbeddingChance word="dog" />
+
+At what number does `dog` get `runs` 100%?
+
+<NumberAnswer
+  answer={0}
+  why="`0 * 10 = 0`, so `hunts` gets 0% and `runs` gets `100 - 0 = 100%`. Words followed by `hunts` go to one end of the line, words followed by `runs` to the other."
+  hint="Move the slider until the line under the bars shows ✓."
 />
 
 </Step>
@@ -80,16 +85,16 @@ Now click `dog` in the widget. The text says `dog runs`. Where does `dog` belong
 
 You moved two words by hand. With thousands of words, the program moves them itself, like it tried values of `X` in lesson 2.
 
-1. Put every animal at a random position.
+1. Give every animal a random number.
 2. Read one pair, like `cat hunts`.
-3. Try the current position and up to three steps left and right. Keep the one that gives the right word, `hunts`, the highest chance. A higher chance for the right word means a smaller loss.
+3. Try the current number and up to three steps left and right. Keep the one that gives the right word, `hunts`, the highest chance. A higher chance for the right word means a smaller loss.
 4. Go to the next pair. Read the whole text three times.
 
-Click **Train on one pair**. Find the ✓ in the table that appears to see which position the program kept. Then click **Finish training**.
+Click **Train on one pair**. Find the ✓ in the table that appears to see which number the program kept. Then click **Finish training**.
 
 <EmbeddingTraining>
 
-Find `lynx` in the **Positions** table. Which other animal has the same **Position**?
+Find `lynx` in the **Embeddings** table. Which other animal has the same number?
 
 <Choice
   options={["cat", "dog", "hare"]}
@@ -106,9 +111,9 @@ Find `lynx` in the **Positions** table. Which other animal has the same **Positi
 
 ## What just happened
 
-- The program found a position for every animal from text. Nobody typed them in, and nobody named the axis.
+- The program found an embedding for every animal from text. Nobody typed them in, and nobody said what the number means.
 - `cat` and `lynx` ended up together at `10` because `hunts` followed both. `dog` and `hare` ended up together at `0` because `runs` followed both. Words used in the same way end up close.
-- The positions are parameters, like `X` in lesson 1. A position learned this way is the word's **embedding**. Here it's one number; in an LLM it's hundreds or thousands.
+- The embeddings are parameters, like `X` in lesson 1. Here each is one number; in an LLM, hundreds or thousands.
 - An LLM learns its embeddings the same way: by trying to predict what comes next and adjusting its numbers to make the right word more likely.
 
 </Step>

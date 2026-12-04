@@ -3,9 +3,9 @@ import { EXAMPLES } from '../lib/embedding-training';
 ---
 <div class="embedding-training">
   <table class="positions">
-    <caption>Positions</caption>
+    <caption>Embeddings</caption>
     <thead>
-      <tr><th scope="col">Word</th><th scope="col"><span class="axis"><span>0</span><span>5</span><span>10</span></span></th><th scope="col">Position</th></tr>
+      <tr><th scope="col">Word</th><th scope="col"><span class="axis"><span>0</span><span>5</span><span>10</span></span></th><th scope="col">Embedding</th></tr>
     </thead>
     <tbody>
       {EXAMPLES.map(({ word, start }) => (
@@ -24,7 +24,7 @@ import { EXAMPLES } from '../lib/embedding-training';
   <p class="training-status" data-status role="status">First pair <code>cat → hunts</code></p>
 
   <table class="trials" data-trials hidden>
-    <thead><tr><th scope="col">Position tried</th><th scope="col">Chance of <code data-next-word></code></th><th scope="col">Decision</th></tr></thead>
+    <thead><tr><th scope="col">Number tried</th><th scope="col">Chance of <code data-next-word></code></th><th scope="col">Decision</th></tr></thead>
     <tbody></tbody>
   </table>
 

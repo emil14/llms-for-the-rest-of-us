@@ -1,0 +1,62 @@
+---
+// The reader moves one word's embedding and sees the chances the program computes from it.
+import { EXAMPLES } from '../lib/embedding-training';
+interface Props { word: string }
+const example = EXAMPLES.find(({ word }) => word === Astro.props.word)!;
+---
+<div class="embedding-chance" data-example={JSON.stringify(example)}>
+  <label>
+    <code>embedding["{example.word}"]</code> = <b data-number></b>
+    <input type="range" min="0" max="10" step="1" value={example.start} aria-label={`Embedding of ${example.word}`} />
+  </label>
+  <pre class="calc" data-calc></pre>
+  <div class="bars">
+    <div class="bar-row" data-row="hunts"><code>hunts</code><span class="bar"><span></span></span><span data-pct></span></div>
+    <div class="bar-row" data-row="runs"><code>runs</code><span class="bar"><span></span></span><span data-pct></span></div>
+  </div>
+  <p class="verdict" data-verdict></p>
+</div>
+
+<style>
+  .embedding-chance { margin: 1.5rem 0; }
+  label { display: block; }
+  input { width: 100%; margin-top: .25rem; }
+  .bar-row { display: grid; grid-template-columns: 4rem 1fr 3.5rem; gap: .5rem; align-items: center; margin: .3rem 0; }
+  .bar-row [data-pct] { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: .8rem; background: var(--code); border-radius: 3px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--ok); }
+  .bar-row.right .bar span { background: var(--bad); }
+  .bar-row.right code { font-weight: 700; }
+  .verdict { margin: .75rem 0 0; }
+</style>
+
+<script>
+  import { chanceOf } from '../lib/embedding-training';
+
+  document.querySelectorAll<HTMLElement>('.embedding-chance').forEach((root) => {
+    const { word, next }: { word: string; next: 'hunts' | 'runs' } = JSON.parse(root.dataset.example!);
+    const slider = root.querySelector('input')!;
+
+    const draw = () => {
+      const number = Number(slider.value);
+      root.querySelector('[data-number]')!.textContent = String(number);
+      const hunts = chanceOf(number, 'hunts');
+      const runs = chanceOf(number, 'runs');
+      root.querySelector('[data-calc]')!.textContent =
+        `chance_hunts = ${number} * 10 = ${hunts}%\nchance_runs  = 100 - ${hunts} = ${runs}%`;
+      for (const [w, pct] of [['hunts', hunts], ['runs', runs]] as const) {
+        const row = root.querySelector<HTMLElement>(`[data-row="${w}"]`)!;
+        row.classList.toggle('right', w === next);
+        row.querySelector<HTMLElement>('.bar span')!.style.width = `${pct}%`;
+        row.querySelector('[data-pct]')!.textContent = `${pct}%`;
+      }
+      const chance = chanceOf(number, next);
+      root.querySelector('[data-verdict]')!.innerHTML =
+        `The text says <code>${word} ${next}</code>. ` +
+        (chance === 100 ? `The program gives <code>${next}</code> 100% ✓` : `The program gives <code>${next}</code> only ${chance}% ✗`);
+    };
+
+    slider.addEventListener('input', draw);
+    draw();
+  });
+</script>
