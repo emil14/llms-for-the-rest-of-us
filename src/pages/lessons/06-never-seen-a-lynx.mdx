@@ -164,6 +164,8 @@ After `The lynx`, what does the program write next?
 
 <Step>
 
+Our program uses the numbers we picked to find `cat`. It then samples from `cat`'s die. The counts behind the die are the parameters it learned from text.
+
 ## A thousand numbers
 
 The box has room for three axes. `dist` also works with longer lists:
@@ -174,9 +176,9 @@ cat = [3, 7, 6, 0.5, 1.9, ...]
 dist(lynx, cat)  # same idea, longer lists
 ```
 
-We picked size, speed and aggression by hand. An LLM learns its numbers from text. Like the counts in lesson 4, they're parameters learned from examples. The positions in the list have no names like `size`.
+An LLM learns its lists of numbers from text. The positions in a list have no names like `size`. The lists are part of the LLM's parameters. Where our program looks up counts, an LLM uses the lists and its other parameters to calculate the chances for the next word from the words so far.
 
-How can reading text give `lynx` numbers close to `cat`? That's the next lesson.
+How does an LLM learn those numbers from text? That's the next lesson.
 
 </Step>
 
@@ -188,6 +190,6 @@ How can reading text give `lynx` numbers close to `cat`? That's the next lesson.
 - A list of numbers like `[5, 8, 8]` is a **vector**. With 1, 2 or 3 numbers, you can draw it as a dot on a line, on a plot or in a box.
 - A vector that represents a word is its **embedding**. You can compare two embeddings by measuring the distance between them.
 - Adding a number can change which word is closest. By size alone, a lynx looked like a dog. With three numbers, it looks like a cat.
-- In an LLM, every word has an embedding of the same length: hundreds or thousands of numbers, found by training, not picked by hand.
+- In an LLM, each word has a learned embedding. They all have the same length, typically hundreds or thousands of numbers.
 
 </Step>
