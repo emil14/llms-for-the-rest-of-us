@@ -4,8 +4,9 @@ title: 6. Never seen a lynx
 ---
 import Neighbors from '../../components/Neighbors.astro';
 import Choice from '../../components/Choice.astro';
+import SamplingSolids from '../../components/SamplingSolids.astro';
 import Step from '../../components/Step.astro';
-import { TRAINING_TEXT, countPairs, facesAfter, pairsOf } from '../../lib/bigram';
+import { TRAINING_TEXT, countPairs, pairsOf } from '../../lib/bigram';
 
 export const counts = countPairs(pairsOf(TRAINING_TEXT));
 
@@ -20,25 +21,17 @@ Picking the next word at random, using the counts as chances, is…
   hint="The program does it by rolling a die."
 />
 
-<table>
-  <thead><tr><th scope="col">Last word</th><th scope="col">Faces of its die</th></tr></thead>
-  <tbody>
-    {['the', 'cat'].map((word) => (
-      <tr>
-        <th scope="row"><code>{word}</code></th>
-        <td><div class="faces">{facesAfter(counts, word).map((face) => <span class="face">{face}</span>)}</div></td>
-      </tr>
-    ))}
-  </tbody>
-</table>
+Drag to turn the die and the coin. Arrow keys work too.
 
-Look at the die for `cat`. After `The cat`, the program writes…
+<SamplingSolids counts={counts} />
+
+Look at the coin for `cat`. After `The cat`, the program writes…
 
 <Choice
   options={["sat", "a different word each time", "nothing"]}
   answer="sat"
-  why="Every face says `sat`, so every roll gives `sat`."
-  hint="Look at what's written on the faces."
+  why="Both sides say `sat`, so every flip gives `sat`."
+  hint="Look at what's written on both sides of the coin."
 />
 
 <Step>

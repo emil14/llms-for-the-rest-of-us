@@ -1,0 +1,200 @@
+---
+import { countPairs, facesAfter } from '../lib/bigram';
+
+interface Props {
+  counts: ReturnType<typeof countPairs>;
+  batchRolls?: boolean;
+}
+const { counts, batchRolls = false } = Astro.props;
+const objects = [
+  { word: 'the', shape: 'die', angles: ['Y(0deg)', 'Y(90deg)', 'Y(180deg)', 'Y(270deg)', 'X(90deg)', 'X(-90deg)'] },
+  { word: 'cat', shape: 'coin', angles: ['Y(0deg)', 'Y(180deg)'] },
+];
+const segments = 32;
+const chord = Math.sin(Math.PI / segments);
+const apothem = Math.cos(Math.PI / segments) / 2;
+---
+<div class="sampling-solids">
+  {objects.map(({ word, shape, angles }) => {
+    const faces = facesAfter(counts, word);
+    return (
+      <div class="sampling-object" data-shape={shape}>
+        <p>After <code>{word}</code></p>
+        <div class="scene" role="img" tabindex="0" aria-label={`Faces after ${word}: ${faces.join(', ')}. Use arrow keys to turn.`}>
+          <div class:list={['solid', shape]} aria-hidden="true">
+            {faces.map((face, index) => (
+              <div class:list={['side', { repeated: face === faces[0] }]} style={`--angle: rotate${angles[index]}`}>
+                <code>{face}</code>
+              </div>
+            ))}
+            {shape === 'coin' && Array.from({ length: segments }, (_, index) => (
+              <div class="edge" style={{
+                width: `calc(var(--size) * ${chord} + .35px)`,
+                transform: `translate(-50%, -50%) rotateZ(${index * 360 / segments}deg) translateY(calc(var(--size) * ${-apothem})) rotateX(90deg)`,
+              }} />
+            ))}
+          </div>
+        </div>
+        <div class="roll-controls">
+          <button type="button" class="widget-button" data-roll="1">{shape === 'coin' ? 'Flip the coin' : 'Roll the die'}</button>
+          {shape === 'die' && batchRolls && <button type="button" class="widget-button" data-roll="60">Roll 60 times</button>}
+        </div>
+        <output aria-live="polite">Result · —</output>
+      </div>
+    );
+  })}
+</div>
+
+<style>
+  .sampling-solids {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  .sampling-object { display: grid; justify-items: center; align-content: start; gap: .35rem; }
+  .sampling-object p { margin: 0; }
+  .scene {
+    --size: 5rem;
+    --coin-depth: .5rem;
+    --edge: color-mix(in srgb, var(--fg) 28%, var(--bg));
+    display: grid;
+    place-items: center;
+    width: min(100%, 10.5rem);
+    height: 10.5rem;
+    perspective: 29rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .scene:active { cursor: grabbing; }
+  .scene:focus-visible { outline: 2px solid var(--line); border-radius: 6px; }
+  .solid {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+  .die { transform: rotateX(-.4rad) rotateY(-.56rad); }
+  .coin { transform: rotateX(.26rad) rotateY(-.42rad); }
+  .side {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--edge);
+    border-radius: .2rem;
+    background: var(--code);
+    backface-visibility: hidden;
+    transform: var(--angle) translateZ(calc(var(--size) / 2));
+  }
+  .side code { padding: 0; background: transparent; }
+  .side.repeated { background: color-mix(in srgb, var(--ok) 17%, var(--bg)); }
+  .coin .side { border-radius: 50%; transform: var(--angle) translateZ(calc(var(--coin-depth) / 2)); }
+  .edge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: var(--coin-depth);
+    background: var(--edge);
+    backface-visibility: hidden;
+  }
+  .roll-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+  .sampling-object button { margin: 0; }
+  .sampling-object button[aria-disabled="true"] { cursor: default; opacity: .6; }
+  output { color: var(--muted); font-size: .85rem; }
+</style>
+
+<script>
+  import { bindOrbit, clampPitch } from '../lib/orbit';
+
+  const dieLandings = [
+    [.24, -.28], [.24, -Math.PI / 2 - .28], [.24, -Math.PI - .28], [.24, -3 * Math.PI / 2 - .28],
+    [1.36, 0], [-1.36, 0],
+  ];
+  const coinLandings = [[-.17, -.28], [-.17, Math.PI - .28]];
+  const fullTurn = 2 * Math.PI;
+  const spinTo = (current: number, target: number) =>
+    target + fullTurn * (1 + Math.ceil((current - target) / fullTurn));
+
+  // CSS coordinates point down on screen. Orbit's pitch follows the plot's upward Y axis.
+  const transform = (pitch: number, yaw: number, lift = 0) =>
+    `translateY(${lift}px) rotateX(${-pitch}rad) rotateY(${yaw}rad)`;
+
+  document.querySelectorAll<HTMLElement>('.sampling-object').forEach((object) => {
+    const scene = object.querySelector<HTMLElement>('.scene')!;
+    const solid = object.querySelector<HTMLElement>('.solid')!;
+    const faces = [...solid.querySelectorAll<HTMLElement>('.side')];
+    const output = object.querySelector<HTMLOutputElement>('output')!;
+    const buttons = [...object.querySelectorAll<HTMLButtonElement>('[data-roll]')];
+    const isCoin = object.dataset.shape === 'coin';
+    const landings = isCoin ? coinLandings : dieLandings;
+    let [pitch, yaw] = isCoin ? [-.26, -.42] : [.4, -.56];
+    let rolling = false;
+
+    const draw = () => { solid.style.transform = transform(pitch, yaw); };
+    const pickFace = () => Math.floor(Math.random() * faces.length);
+    const reportRolls = (indices: number[]) => {
+      object.dispatchEvent(new CustomEvent('die-rolls', {
+        bubbles: true,
+        detail: indices.map((index) => faces[index].textContent!),
+      }));
+    };
+    const stopDragging = bindOrbit(scene, (yawDelta, pitchDelta) => {
+      yaw += yawDelta;
+      pitch = clampPitch(pitch + pitchDelta);
+      draw();
+    }, () => !rolling);
+    draw();
+
+    buttons.forEach((button) => button.addEventListener('click', async () => {
+      if (rolling) return;
+      stopDragging();
+      rolling = true;
+      buttons.forEach((control) => control.setAttribute('aria-disabled', 'true'));
+      const count = Number(button.dataset.roll);
+      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        let index = 0;
+        if (count === 1) {
+          index = pickFace();
+        } else {
+          const batchSize = animate ? 10 : count;
+          for (let done = 0; done < count;) {
+            const batch = Array.from({ length: Math.min(batchSize, count - done) }, pickFace);
+            index = batch.at(-1)!;
+            reportRolls(batch);
+            done += batch.length;
+            if (done < count) {
+              output.textContent = `Rolling… ${done} of ${count}`;
+              await new Promise((resolve) => setTimeout(resolve, 70));
+            }
+          }
+        }
+
+        const [targetPitch, targetYaw] = landings[index];
+        if (count === 1 && animate) {
+          const endPitch = spinTo(pitch, targetPitch);
+          const endYaw = spinTo(yaw, targetYaw);
+          await solid.animate([
+            { transform: transform(pitch, yaw) },
+            { transform: transform((pitch + endPitch) / 2, (yaw + endYaw) / 2, -18) },
+            { transform: transform(endPitch, endYaw) },
+          ], { duration: 680, easing: 'ease-in-out' }).finished;
+        }
+
+        pitch = targetPitch;
+        yaw = targetYaw;
+        draw();
+        if (count === 1 && !isCoin) reportRolls([index]);
+        const word = faces[index].textContent;
+        output.textContent = count === 1 ? `Result · ${word}` : `Rolled ${count} times. Last roll: ${word}.`;
+      } finally {
+        rolling = false;
+        buttons.forEach((control) => control.removeAttribute('aria-disabled'));
+      }
+    }));
+  });
+</script>

@@ -35,6 +35,7 @@ const { dims, distances = false } = Astro.props;
 
 <script>
   import { ANIMALS, FEATURES, TARGET, dist } from '../lib/animals';
+  import { bindOrbit, clampPitch } from '../lib/orbit';
 
   type Lab = { x: number; y: number; text: string; bold: boolean };
   type Rect = [number, number, number, number];
@@ -149,31 +150,9 @@ const { dims, distances = false } = Astro.props;
       labs.forEach((l) => (s += labelSvg(l)));
       svg.innerHTML = s;
     };
-    let last: [number, number] | null = null;
-    svg.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      last = [e.clientX, e.clientY];
-      svg.setPointerCapture(e.pointerId);
-    });
-    svg.addEventListener('pointerup', () => (last = null));
-    svg.addEventListener('pointercancel', () => (last = null));
-    svg.addEventListener('pointermove', (e) => {
-      if (!last) return;
-      yaw += (e.clientX - last[0]) * 0.01;
-      pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - last[1]) * 0.01));
-      last = [e.clientX, e.clientY];
-      draw();
-    });
-    svg.addEventListener('keydown', (e) => {
-      const turns: Record<string, () => void> = {
-        ArrowLeft: () => (yaw -= 0.1),
-        ArrowRight: () => (yaw += 0.1),
-        ArrowUp: () => (pitch = Math.max(-1.4, pitch - 0.1)),
-        ArrowDown: () => (pitch = Math.min(1.4, pitch + 0.1)),
-      };
-      if (!turns[e.key]) return;
-      e.preventDefault();
-      turns[e.key]();
+    bindOrbit(svg, (yawDelta, pitchDelta) => {
+      yaw += yawDelta;
+      pitch = clampPitch(pitch + pitchDelta);
       draw();
     });
     draw();

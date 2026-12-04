@@ -1,11 +1,9 @@
 ---
-import { TRAINING_TEXT, pairsOf, countPairs, clean, facesAfter, mostOften } from '../lib/bigram';
+import SamplingSolids from './SamplingSolids.astro';
+import { TRAINING_TEXT, pairsOf, countPairs, mostOften } from '../lib/bigram';
 
-interface Props { word?: string }
-const { word = 'the' } = Astro.props;
 const counts = countPairs(pairsOf(TRAINING_TEXT));
-const row = [...(counts.get(clean(word)) ?? [])];
-const faces = facesAfter(counts, word);
+const row = [...(counts.get('the') ?? [])];
 ---
 <div class="dice">
   <table>
@@ -22,13 +20,9 @@ const faces = facesAfter(counts, word);
     </tbody>
   </table>
   <slot />
-  <p class="label">Faces of the die</p>
-  <div class="faces">{faces.map((face) => <span class="face">{face}</span>)}</div>
-  <button type="button" class="widget-button" data-roll="1">Roll</button>
-  <button type="button" class="widget-button" data-roll="60">Roll 60 times</button>
-  <p class="last" role="status" data-last>Not rolled yet.</p>
+  <SamplingSolids {counts} batchRolls />
   <table hidden data-tally>
-    <caption>Roll results so far</caption>
+    <caption>Roll results after <code>the</code></caption>
     <thead><tr><th scope="col">word</th><th scope="col">times rolled</th></tr></thead>
     <tbody>
       {row.map(([next]) => <tr><td>{next}</td><td data-count={next}>0</td></tr>)}
@@ -41,63 +35,25 @@ const faces = facesAfter(counts, word);
   .dice { margin: 1.5rem 0; }
   .count { display: inline-block; margin-right: 0.8rem; }
   .picked { font-weight: bold; }
-  .label { margin: 0 0 0.4rem; }
-  .last { margin: 0.6rem 0 0; font-variant-numeric: tabular-nums; }
-  .face.hit { border-width: 1px; outline: 1px solid var(--ok); }
-  [aria-disabled="true"] { cursor: default; opacity: 0.6; }
   caption { text-align: left; }
   [data-tally] { font-variant-numeric: tabular-nums; }
 </style>
 
 <script>
   document.querySelectorAll<HTMLElement>('.dice').forEach((root) => {
-    const faces = [...root.querySelectorAll<HTMLElement>('.face')];
-    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-roll]')];
     const cells = [...root.querySelectorAll<HTMLElement>('[data-count]')];
-    const last = root.querySelector<HTMLElement>('[data-last]')!;
     const tally = root.querySelector<HTMLTableElement>('[data-tally]')!;
     const total = root.querySelector<HTMLElement>('[data-total]')!;
     const seen = new Map(cells.map((cell) => [cell.dataset.count!, 0]));
     let rolls = 0;
 
-    const draw = (hit: HTMLElement) => {
-      faces.forEach((face) => face.classList.toggle('hit', face === hit));
+    root.addEventListener('die-rolls', (event) => {
+      const { detail: words } = event as CustomEvent<string[]>;
+      for (const word of words) seen.set(word, seen.get(word)! + 1);
+      rolls += words.length;
       cells.forEach((cell) => { cell.textContent = String(seen.get(cell.dataset.count!)); });
       total.textContent = String(rolls);
       tally.hidden = false;
-    };
-
-    buttons.forEach((button) => button.addEventListener('click', async () => {
-      if (button.getAttribute('aria-disabled') === 'true' || !faces.length) return;
-
-      const count = Number(button.dataset.roll);
-      const animate = count > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const batchSize = animate ? 10 : count;
-      let hit = faces[0];
-
-      if (animate) {
-        buttons.forEach((control) => control.setAttribute('aria-disabled', 'true'));
-        last.setAttribute('aria-busy', 'true');
-      }
-      for (let done = 0; done < count;) {
-        const end = Math.min(done + batchSize, count);
-        for (; done < end; done++) {
-          hit = faces[Math.floor(Math.random() * faces.length)];
-          const word = hit.textContent!;
-          seen.set(word, seen.get(word)! + 1);
-          rolls++;
-        }
-        draw(hit);
-        if (done < count) {
-          last.textContent = `Rolling… ${done} of ${count}`;
-          await new Promise((resolve) => setTimeout(resolve, 70));
-        }
-      }
-      last.textContent = count > 1 ? `Rolled ${count} times. Last roll: ${hit.textContent}.` : `Last roll: ${hit.textContent}.`;
-      if (animate) {
-        last.removeAttribute('aria-busy');
-        buttons.forEach((control) => control.removeAttribute('aria-disabled'));
-      }
-    }));
+    });
   });
 </script>

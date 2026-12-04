@@ -54,19 +54,19 @@ die = dice[last_word]
 next_word = choice(die)
 ```
 
-The last word selects the die. `choice` picks one face at random, each with the same chance. If the last word is `cat`, both faces say `sat`.
+The last word selects the die. `choice` picks one face at random, each with the same chance. The two-sided die for `cat` is a coin. Both sides say `sat`.
 
-Try the die for `the` below. Click **Roll**, then **Roll 60 times**.
+Drag the die and coin to see their faces, or turn them with the arrow keys. Try **Roll the die**, then **Roll 60 times**. Flip the coin to see what comes after `cat`.
 
 </Dice>
 
-Look at the six faces. What's the chance of rolling `cat` on the next roll?
+Look at the six-sided die. What's the chance of rolling `cat` on the next roll?
 
 <Choice
   options={["1 of 6", "2 of 6", "6 of 6"]}
   answer="2 of 6"
   why="`cat` has two of the six faces. Its chance is `2 of 6`, twice the chance of a word with one face. The tally shows what happened in your rolls."
-  hint="Use the row of die faces above the Roll button. Count the faces that say `cat`."
+  hint="Turn the die for `the` and count how many faces say `cat`."
 />
 
 </Step>
