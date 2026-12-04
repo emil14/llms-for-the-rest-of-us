@@ -13,3 +13,5 @@ Animate computations step by step when motion helps readers follow the changes. 
 Mix short, medium, and long lessons. Use lesson 1 as a short reference and lesson 3 as a medium-long reference. Go at most two sections beyond lesson 3.
 
 Every reply that reports an update includes a direct, clickable link to what changed, even if the link was already shared or the page is already open: the page on the Harness dev server (`http://localhost:4322`) for local changes, the page on `https://emil14.github.io/llms-for-the-rest-of-us/` after a deploy, and the draft or post itself for anything published elsewhere.
+
+Each lesson has `description` (one plain line) and `published` (the date it goes live) in its frontmatter; the RSS feed at `/rss.xml` uses both.

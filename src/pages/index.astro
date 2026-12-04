@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 const description = 'Interactive lessons on how LLMs work, for builders with no ML background.';
+const feed = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}rss.xml`;
 const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true }))
   .sort((a: any, b: any) => a.url.localeCompare(b.url));
 ---
@@ -12,6 +13,7 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
     <meta name="description" content={description} />
     <meta property="og:title" content="LLMs for the Rest of Us" />
     <meta property="og:description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title="LLMs for the Rest of Us" href={feed} />
   </head>
   <body>
     <main>
@@ -34,7 +36,7 @@ const lessons = Object.values(import.meta.glob('./lessons/*.mdx', { eager: true 
           </li>
         ))}
       </ul>
-      <footer><a href="https://github.com/emil14/llms-for-the-rest-of-us">Star on GitHub</a></footer>
+      <footer><a href="https://github.com/emil14/llms-for-the-rest-of-us">Star on GitHub</a> · <a href={feed}>New lessons by RSS</a></footer>
     </main>
     <script>
       import { isLessonComplete } from '../lib/solved';
