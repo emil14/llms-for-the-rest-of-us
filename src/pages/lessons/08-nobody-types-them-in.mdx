@@ -1,0 +1,70 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 8. Nobody types them in
+description: "The program finds each word's embedding by itself, from text."
+published: 2026-12-05
+---
+import Choice from '../../components/Choice.astro';
+import EmbeddingTraining from '../../components/EmbeddingTraining.astro';
+import Step from '../../components/Step.astro';
+import { EXAMPLES } from '../../lib/embedding-training';
+
+In lesson 7, the program built each die from a one-number embedding:
+
+```python
+def die_for(word):
+    n = embedding[word]
+    return ["hunts"] * n + ["runs"] * (10 - n)
+```
+
+The text was:
+
+<pre>{EXAMPLES.map(({ word, next }) => `${word} ${next}.`).join('\n')}</pre>
+
+You moved the slider for `dog` until its die agreed with `dog runs`. Where did it end?
+
+<Choice
+  options={["0", "5", "10"]}
+  answer="0"
+  why="At `0`, all 10 faces say `runs`."
+  hint="The number is how many faces say `hunts`."
+/>
+
+<Step>
+
+## Let the program move them
+
+You moved two words by hand. With thousands of words, the program moves them itself, like it tried values of `X` in lesson 2.
+
+1. Start every animal at 5, half `hunts` and half `runs`.
+2. Read one pair, like `cat hunts`.
+3. Try the current number and up to three steps left and right. Keep the one whose die gives the right word, `hunts`, the highest chance. A higher chance for the right word means a smaller loss.
+4. Go to the next pair. Read the whole text three times.
+
+Click **Train on one pair**. Find the ✓ in the table that appears to see which number the program kept. Then click **Finish training**.
+
+<EmbeddingTraining>
+
+Find `lynx` in the **Embeddings** table. Which other animal has the same number?
+
+<Choice
+  options={["cat", "dog", "hare"]}
+  answer="cat"
+  why="Both ended at `10`. The text says `hunts` after both, so training moved both to the same end."
+  hint="Read the number on the right of the lynx row, then look for it in another row."
+/>
+
+</EmbeddingTraining>
+
+</Step>
+
+<Step>
+
+## What just happened
+
+- The program found an embedding for every animal from text. Nobody typed them in.
+- `cat` and `lynx` ended up together at `10` because `hunts` followed both. `dog` and `hare` ended up together at `0` because `runs` followed both. Words used in the same way end up close.
+- The embeddings are parameters, like `X` in lesson 1, and training found them the way lesson 2 found `X`.
+- An LLM learns its embeddings the same way: by trying to predict what comes next and adjusting its numbers to make the right word more likely.
+
+</Step>

@@ -6,8 +6,7 @@ const rows = Object.entries(Astro.props.embeddings);
 <div class="dice-from-embeddings">
   {rows.map(([word, number]) => (
     <div class="row">
-      <code>embedding["{word}"] = {number}</code>
-      <span class="label">The <code>{word}</code> die: {number} <code>hunts</code>, {10 - number} <code>runs</code></span>
+      <span class="label"><code>die_for("{word}")</code>: {number} × <code>hunts</code>, {10 - number} × <code>runs</code></span>
       <div class="faces" role="img" aria-label={`${number} faces say hunts, ${10 - number} say runs`}>
         {Array.from({ length: 10 }, (_, i) => i < number ? 'hunts' : 'runs').map((face) => (
           <span class={face}>{face}</span>

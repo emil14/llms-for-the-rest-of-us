@@ -1,13 +1,12 @@
 ---
 layout: ../../layouts/Lesson.astro
 title: 7. Where do the numbers come from?
-description: "An LLM keeps no dice: it builds them from embeddings, and learns the embeddings from text."
+description: "An LLM keeps no dice: it builds each die from the word's embedding."
 published: 2026-12-04
 ---
 import Choice from '../../components/Choice.astro';
 import DiceFromEmbeddings from '../../components/DiceFromEmbeddings.astro';
 import EmbeddingChance from '../../components/EmbeddingChance.astro';
-import EmbeddingTraining from '../../components/EmbeddingTraining.astro';
 import NumberAnswer from '../../components/NumberAnswer.astro';
 import Step from '../../components/Step.astro';
 import { EXAMPLES } from '../../lib/embedding-training';
@@ -31,11 +30,20 @@ Where did each kind come from?
 
 ## The problem
 
-Borrowing worked, but the program keeps two things for every word: a die counted from text, and an embedding typed by us. To borrow, it also has to search for the closest word.
+Here's how the program from lesson 6 gets a die:
 
-And typing doesn't scale. An LLM knows tens of thousands of words and keeps hundreds or thousands of numbers for each. That's millions of numbers. Nobody can type them all, and nobody knows what each one should mean.
+```python
+def die_for(word):
+    if word not in dice:
+        word = closest(word)  # search all embeddings
+    return dice[word]
+```
 
-An LLM keeps only embeddings and builds the die from them.
+It keeps a die for every word it read, an embedding for every word, and it searches.
+
+And typing embeddings doesn't scale. An LLM knows tens of thousands of words and keeps hundreds or thousands of numbers for each. That's millions of numbers. Nobody can type them all, and nobody knows what each one should mean.
+
+An LLM does it differently: it keeps only embeddings and builds the die from them.
 
 ## Build the die from the embedding
 
@@ -43,15 +51,20 @@ Here's a text:
 
 <pre>{EXAMPLES.map(({ word, next }) => `${word} ${next}.`).join('\n')}</pre>
 
-The program knows only this text. For it, a cat always hunts and a dog always runs. After an animal comes `hunts` or `runs`, so each die has 10 faces, and each face says one of the two.
+The program knows only this text. After an animal comes either `hunts` or `runs`. For the program, a cat always hunts and a dog always runs.
 
-To keep it small, the embedding is one number from 0 to 10. The rule is the simplest one: the number is how many faces say `hunts`. The other faces say `runs`.
+In lesson 5, a die was a list of faces. Now the program builds that list from the embedding. To keep it small, every die gets 10 faces, and the embedding is one number from 0 to 10: how many faces say `hunts`. The rest say `runs`. Why 10? Any fixed number would do; 10 is easy to count.
+
+In lesson 6, the numbers said what an animal is like: size, speed. Here the number says what comes after the word: 10 means always `hunts`, 0 means always `runs`.
 
 ```python
 embedding = {"cat": 10, "lynx": 9, "dog": 0}
 
-hunts_faces = embedding["lynx"]  # 9
-runs_faces = 10 - hunts_faces    # 10 - 9 = 1
+def die_for(word):
+    n = embedding[word]
+    return ["hunts"] * n + ["runs"] * (10 - n)
+
+die_for("lynx")  # 9 × "hunts", 1 × "runs"
 ```
 
 <DiceFromEmbeddings embeddings={{ cat: 10, lynx: 9, dog: 0 }} />
@@ -62,24 +75,22 @@ runs_faces = 10 - hunts_faces    # 10 - 9 = 1
   options={["Almost like the cat die", "Like the dog die", "There's no lynx die"]}
   answer="Almost like the cat die"
   why="9 faces `hunts` and 1 `runs`, while the `cat` die has 10 `hunts`. Close embeddings build similar dice. That's the borrowing from lesson 6, with no search."
-  hint="Compare the lynx row with the other two."
+  hint="Compare the lynx die with the other two."
 />
 
 </Step>
 
 <Step>
 
-## Check the die against the text
+## Pick the numbers yourself
 
-We typed `10`, `9` and `0` ourselves. Now the program has to find them.
+We typed `10`, `9` and `0` ourselves. In an LLM, nobody types embeddings. Each number has to be chosen so that the die agrees with the text. Try it.
 
-Lesson 1 had the same situation: the code was written, and one number, `X`, was unknown. Here every animal starts at 5, half `hunts` and half `runs`, because the program doesn't know anything yet.
-
-The embedding builds a die, so we can check it against the text. The text says `cat hunts`. Move the slider until the die agrees.
+The text says `cat hunts`. The slider starts at 5, half and half. Move it until the die agrees with the text.
 
 <EmbeddingChance word="cat" />
 
-How many faces of the `cat` die say `hunts` when the program is sure?
+How many faces of the `cat` die say `hunts` when it agrees with the text?
 
 <NumberAnswer
   answer={10}
@@ -91,7 +102,7 @@ The text says `dog runs`. Move this slider until the die agrees.
 
 <EmbeddingChance word="dog" />
 
-What's `embedding["dog"]` when the program is sure?
+What's `embedding["dog"]` when the die agrees with the text?
 
 <NumberAnswer
   answer={0}
@@ -103,40 +114,11 @@ What's `embedding["dog"]` when the program is sure?
 
 <Step>
 
-## Let the program move them
-
-You moved two words by hand. With thousands of words, the program moves them itself, like it tried values of `X` in lesson 2.
-
-1. Start every animal at 5.
-2. Read one pair, like `cat hunts`.
-3. Try the current number and up to three steps left and right. Keep the one that gives the right word, `hunts`, the highest chance. A higher chance for the right word means a smaller loss.
-4. Go to the next pair. Read the whole text three times.
-
-Click **Train on one pair**. Find the ✓ in the table that appears to see which number the program kept. Then click **Finish training**.
-
-<EmbeddingTraining>
-
-Find `lynx` in the **Embeddings** table. Which other animal has the same number?
-
-<Choice
-  options={["cat", "dog", "hare"]}
-  answer="cat"
-  why="Both ended at `10`. The text says `hunts` after both, so training moved both to the same end."
-  hint="Read the number on the right of the lynx row, then look for it in another row."
-/>
-
-</EmbeddingTraining>
-
-</Step>
-
-<Step>
-
 ## What just happened
 
 - An LLM keeps no counts and no dice. It keeps embeddings and builds a die from them every time.
 - Close embeddings build similar dice. That's the borrowing from lesson 6, without a search.
-- The program found an embedding for every animal from text. Nobody typed them in. `cat` and `lynx` ended up together at `10` because `hunts` followed both; `dog` and `hare` at `0` because `runs` followed both. Words used in the same way end up close.
-- The embeddings are parameters, like `X` in lesson 1. Here each is one number, and the rule that builds the die is the simplest one. In an LLM, each embedding is hundreds or thousands of numbers, and a longer calculation builds the die.
-- An LLM learns its embeddings the same way: by trying to predict what comes next and adjusting its numbers to make the right word more likely.
+- Here the embedding is one number that says what comes after the word. In an LLM, it's hundreds or thousands of numbers, nobody decides what each one means, and a longer calculation builds the die.
+- You picked the numbers by checking each die against the text. With thousands of words, nobody can do that by hand. In the next lesson, the program does it itself.
 
 </Step>
