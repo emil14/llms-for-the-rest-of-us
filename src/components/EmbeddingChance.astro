@@ -1,5 +1,5 @@
 ---
-// The reader moves one word's embedding and sees the chances the program computes from it.
+// The reader moves one word's embedding: how many of 10 die faces say `hunts`.
 import { EXAMPLES } from '../lib/embedding-training';
 interface Props { word: string }
 const example = EXAMPLES.find(({ word }) => word === Astro.props.word)!;
@@ -10,10 +10,8 @@ const example = EXAMPLES.find(({ word }) => word === Astro.props.word)!;
     <input type="range" min="0" max="10" step="1" value={example.start} aria-label={`Embedding of ${example.word}`} />
   </label>
   <pre class="calc" data-calc></pre>
-  <div class="bars">
-    <div class="bar-row" data-row="hunts"><code>hunts</code><span class="bar"><span></span></span><span data-pct></span></div>
-    <div class="bar-row" data-row="runs"><code>runs</code><span class="bar"><span></span></span><span data-pct></span></div>
-  </div>
+  <p class="caption">The <code>{example.word}</code> die:</p>
+  <div class="faces" role="img" data-faces></div>
   <p class="verdict" data-verdict></p>
 </div>
 
@@ -21,12 +19,13 @@ const example = EXAMPLES.find(({ word }) => word === Astro.props.word)!;
   .embedding-chance { margin: 1.5rem 0; }
   label { display: block; }
   input { width: 100%; margin-top: .25rem; }
-  .bar-row { display: grid; grid-template-columns: 4rem 1fr 3.5rem; gap: .5rem; align-items: center; margin: .3rem 0; }
-  .bar-row [data-pct] { text-align: right; font-variant-numeric: tabular-nums; }
-  .bar { height: .8rem; background: var(--code); border-radius: 3px; overflow: hidden; }
-  .bar span { display: block; height: 100%; background: var(--ok); }
-  .bar-row.right .bar span { background: var(--bad); }
-  .bar-row.right code { font-weight: 700; }
+  .caption { margin: .75rem 0 .3rem; }
+  .faces { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .faces :global(span) {
+    border: 1px solid var(--ok); border-radius: 4px; padding: .35rem 0; text-align: center;
+    font: .7rem ui-monospace, monospace; overflow: hidden;
+  }
+  .faces :global(span.right) { border: 2px solid var(--bad); font-weight: 700; }
   .verdict { margin: .75rem 0 0; }
 </style>
 
@@ -36,24 +35,24 @@ const example = EXAMPLES.find(({ word }) => word === Astro.props.word)!;
   document.querySelectorAll<HTMLElement>('.embedding-chance').forEach((root) => {
     const { word, next }: { word: string; next: 'hunts' | 'runs' } = JSON.parse(root.dataset.example!);
     const slider = root.querySelector('input')!;
+    const faces = root.querySelector<HTMLElement>('[data-faces]')!;
 
     const draw = () => {
       const number = Number(slider.value);
       root.querySelector('[data-number]')!.textContent = String(number);
-      const hunts = chanceOf(number, 'hunts');
-      const runs = chanceOf(number, 'runs');
       root.querySelector('[data-calc]')!.textContent =
-        `chance_hunts = ${number} * 10 = ${hunts}%\nchance_runs  = 100 - ${hunts} = ${runs}%`;
-      for (const [w, pct] of [['hunts', hunts], ['runs', runs]] as const) {
-        const row = root.querySelector<HTMLElement>(`[data-row="${w}"]`)!;
-        row.classList.toggle('right', w === next);
-        row.querySelector<HTMLElement>('.bar span')!.style.width = `${pct}%`;
-        row.querySelector('[data-pct]')!.textContent = `${pct}%`;
-      }
+        `hunts_faces = ${number}\nruns_faces  = 10 - ${number} = ${10 - number}`;
+      faces.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        const face = i < number ? 'hunts' : 'runs';
+        return `<span class="${face === next ? 'right' : ''}">${face}</span>`;
+      }).join('');
+      faces.setAttribute('aria-label', `${number} faces say hunts, ${10 - number} say runs`);
       const chance = chanceOf(number, next);
       root.querySelector('[data-verdict]')!.innerHTML =
         `The text says <code>${word} ${next}</code>. ` +
-        (chance === 100 ? `The program gives <code>${next}</code> 100% ✓` : `The program gives <code>${next}</code> only ${chance}% ✗`);
+        (chance === 100
+          ? `<code>${next}</code> is on all 10 faces: 100% ✓`
+          : `<code>${next}</code> is on only ${chance / 10} of 10 faces: ${chance}% ✗`);
     };
 
     slider.addEventListener('input', draw);

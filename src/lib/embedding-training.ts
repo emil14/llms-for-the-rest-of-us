@@ -1,8 +1,8 @@
 export const EXAMPLES = [
-  { word: 'cat', next: 'hunts', start: 2 },
-  { word: 'lynx', next: 'hunts', start: 9 },
-  { word: 'dog', next: 'runs', start: 1 },
-  { word: 'hare', next: 'runs', start: 8 },
+  { word: 'cat', next: 'hunts', start: 5 },
+  { word: 'lynx', next: 'hunts', start: 5 },
+  { word: 'dog', next: 'runs', start: 5 },
+  { word: 'hare', next: 'runs', start: 5 },
 ] as const;
 
 type NextWord = typeof EXAMPLES[number]['next'];

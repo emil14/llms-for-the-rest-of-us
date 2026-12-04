@@ -30,51 +30,51 @@ Where did each kind come from?
 
 ## The problem
 
-Three numbers each for five animals, we could type by hand. An LLM keeps hundreds or thousands of numbers for every word, and it knows tens of thousands of words: `lynx`, `the`, `sat`, `quickly`. That's millions of numbers. Nobody can type them all, and nobody knows what each one should mean.
+Three numbers each for five animals, we could type by hand. An LLM knows tens of thousands of words and keeps hundreds or thousands of numbers for each. That's millions of numbers. Nobody can type them all, and nobody knows what each one should mean.
 
 So in this lesson, the program finds embeddings on its own, from text. Here's the text:
 
 <pre>{EXAMPLES.map(({ word, next }) => `${word} ${next}.`).join('\n')}</pre>
 
+The program knows only this text. For it, a cat always hunts and a dog always runs.
+
 ## Code first, numbers later
 
 Lesson 1 had the same situation: the code was written, and one number, `X`, was unknown. We do the same here.
 
-To keep it small, each animal's embedding is one number from 0 to 10, a dot on a line like `size` in lesson 6. We don't say what the line means.
+Each animal gets a die with 10 faces, like in lesson 5. In this text, only `hunts` or `runs` comes after an animal, so each face says one of them.
 
-In this text, an animal is followed by one of two words, `hunts` or `runs`. So their chances add up to 100%: whatever `hunts` doesn't get goes to `runs`. The program uses the simplest rule: the bigger the number, the bigger the chance of `hunts`.
+To keep it small, the embedding is one number from 0 to 10: how many faces say `hunts`. The other faces say `runs`. The program doesn't know anything yet, so every animal starts at 5, half and half.
 
 ```python
-embedding = {"cat": 2, "dog": 1}  # random to start with
+embedding = {"cat": 5, "dog": 5}
 
-chance_hunts = embedding["cat"] * 10  # 2 * 10 = 20%
-chance_runs = 100 - chance_hunts      # 100 - 20 = 80%
+hunts_faces = embedding["cat"]  # 5
+runs_faces = 10 - hunts_faces   # the other 5
 ```
-
-That's why the numbers go from 0 to 10: times ten, they give 0% to 100%.
 
 The text says `cat hunts`. Move the slider until the program is sure of it.
 
 <EmbeddingChance word="cat" />
 
-At what number does `cat` get `hunts` 100%?
+How many faces of the `cat` die say `hunts` when the program is sure?
 
 <NumberAnswer
   answer={10}
-  why="`10 * 10 = 100`, so `hunts` gets 100% and `runs` gets 0%."
-  hint="Move the slider until the line under the bars shows ✓."
+  why="All 10 faces say `hunts`, `10 - 10 = 0` say `runs`. Every roll gives `hunts`: a 100% chance."
+  hint="Move the slider until the line under the die shows ✓."
 />
 
 The text says `dog runs`. Move this slider until the program is sure of it.
 
 <EmbeddingChance word="dog" />
 
-At what number does `dog` get `runs` 100%?
+What's `embedding["dog"]` when the program is sure?
 
 <NumberAnswer
   answer={0}
-  why="`0 * 10 = 0`, so `hunts` gets 0% and `runs` gets `100 - 0 = 100%`. Words followed by `hunts` go to one end of the line, words followed by `runs` to the other."
-  hint="Move the slider until the line under the bars shows ✓."
+  why="0 faces say `hunts`, `10 - 0 = 10` say `runs`. Words followed by `hunts` go to one end of the line, words followed by `runs` to the other."
+  hint="Move the slider until the line under the die shows ✓."
 />
 
 </Step>
@@ -85,7 +85,7 @@ At what number does `dog` get `runs` 100%?
 
 You moved two words by hand. With thousands of words, the program moves them itself, like it tried values of `X` in lesson 2.
 
-1. Give every animal a random number.
+1. Start every animal at 5.
 2. Read one pair, like `cat hunts`.
 3. Try the current number and up to three steps left and right. Keep the one that gives the right word, `hunts`, the highest chance. A higher chance for the right word means a smaller loss.
 4. Go to the next pair. Read the whole text three times.
@@ -111,9 +111,9 @@ Find `lynx` in the **Embeddings** table. Which other animal has the same number?
 
 ## What just happened
 
-- The program found an embedding for every animal from text. Nobody typed them in, and nobody said what the number means.
+- The program found an embedding for every animal from text. Nobody typed them in.
 - `cat` and `lynx` ended up together at `10` because `hunts` followed both. `dog` and `hare` ended up together at `0` because `runs` followed both. Words used in the same way end up close.
-- The embeddings are parameters, like `X` in lesson 1. Here each is one number; in an LLM, hundreds or thousands.
+- The embeddings are parameters, like `X` in lesson 1. Here each is one number, and it turns into a die in the simplest way. In an LLM, each is hundreds or thousands of numbers, and a longer calculation turns them into chances.
 - An LLM learns its embeddings the same way: by trying to predict what comes next and adjusting its numbers to make the right word more likely.
 
 </Step>
