@@ -1,0 +1,193 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 6. Never seen a lynx
+---
+import Neighbors from '../../components/Neighbors.astro';
+import Choice from '../../components/Choice.astro';
+import Step from '../../components/Step.astro';
+import { TRAINING_TEXT, countPairs, facesAfter, pairsOf } from '../../lib/bigram';
+
+export const counts = countPairs(pairsOf(TRAINING_TEXT));
+
+First, two things from lesson 5.
+
+Picking the next word at random, using the counts as chances, is…
+
+<Choice
+  options={["training", "sampling", "loss"]}
+  answer="sampling"
+  why="The program rolls a die. A word with a bigger count has more faces, so a bigger chance."
+  hint="The program does it by rolling a die."
+/>
+
+<table>
+  <thead><tr><th scope="col">Last word</th><th scope="col">Faces of its die</th></tr></thead>
+  <tbody>
+    {['the', 'cat'].map((word) => (
+      <tr>
+        <th scope="row"><code>{word}</code></th>
+        <td><div class="faces">{facesAfter(counts, word).map((face) => <span class="face">{face}</span>)}</div></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+Look at the die for `cat`. After `The cat`, the program writes…
+
+<Choice
+  options={["sat", "a different word each time", "nothing"]}
+  answer="sat"
+  why="Every face says `sat`, so every roll gives `sat`."
+  hint="Look at what's written on the faces."
+/>
+
+<Step>
+
+## A word it never read
+
+Start the program from lesson 5 with `The lynx`:
+
+```python
+last_word = "lynx"
+die = dice[last_word]
+```
+
+The training text never had `lynx`. What does the program write after `The lynx`?
+
+<Choice
+  options={["sat", "a random word", "nothing: there's no die for lynx"]}
+  answer="nothing: there's no die for lynx"
+  why="`dice` has no `lynx` row, so `dice[last_word]` fails and the program stops."
+  hint="Does `dice` have a row for `lynx`?"
+/>
+
+</Step>
+
+<Step>
+
+You'd still guess: a lynx is a wild cat, so it probably sits like a cat. The program could do the same and borrow the die of the word most like `lynx`.
+
+But to a program, `lynx` is four letters. How can it tell which word is like it?
+
+Say the program read a longer text, with more animals, and has a die for `cat`, `dog`, `hare` and `squirrel`. For now, we write down a few numbers for every animal ourselves, `lynx` too.
+
+## One number
+
+Start with one number per animal: `size`, from 0 to 10. The orange diamond is `lynx`.
+
+<Neighbors dims={1} />
+
+Which animal is closest to `lynx`?
+
+<Choice
+  options={["cat", "dog", "hare", "squirrel"]}
+  answer="dog"
+  why="`dog` has the same size as `lynx`: 5. But a dog isn't much like a lynx. One number isn't enough."
+  hint="Find the dot under the orange diamond."
+/>
+
+</Step>
+
+<Step>
+
+## Two numbers
+
+Add `speed`. Now each animal has two numbers and becomes a dot on a plot: size goes right, speed goes up.
+
+<Neighbors dims={2} />
+
+Which animal is closest to `lynx` now?
+
+<Choice
+  options={["cat", "dog", "hare", "squirrel"]}
+  answer="hare"
+  why="`hare` is one step left of `lynx`: a bit smaller, same speed. Closer than the dog, but a hare is food for a lynx, not like it."
+  hint="Find the dot nearest the orange diamond."
+/>
+
+</Step>
+
+<Step>
+
+## Three numbers
+
+Add `aggression`. With three numbers, each animal is a dot in a box. Drag the box to turn it.
+
+<Neighbors dims={3} distances />
+
+In a box, it's hard to tell by eye which dot is nearest. The program doesn't look. It measures:
+
+```python
+from math import dist
+
+lynx = [5, 8, 8]
+cat = [3, 7, 6]
+dist(lynx, cat)  # 3.0
+```
+
+`dist` is the length of a straight line from one dot to the other. The last column of the table shows it for every animal.
+
+Which animal is closest to `lynx` now?
+
+<Choice
+  options={["cat", "dog", "hare", "squirrel"]}
+  answer="cat"
+  why="`cat` is `3.0` away, the smallest in the table. Now the closest animal is also the one most like a lynx."
+  hint="Find the smallest number in the last column."
+/>
+
+</Step>
+
+<Step>
+
+## Borrow the die
+
+Now the program can handle a word it never read:
+
+```python
+def die_for(word):
+    if word not in dice:
+        word = closest(word)  # the animal with the smallest dist
+    return dice[word]
+```
+
+After `The lynx`, what does the program write next?
+
+<Choice
+  options={["sat", "nothing", "a random word"]}
+  answer="sat"
+  why="The closest animal is `cat`, and both faces of the `cat` die say `sat`. So: `The lynx sat`."
+  hint="Whose die does it borrow? What's on that die?"
+/>
+
+</Step>
+
+<Step>
+
+## A thousand numbers
+
+The box has room for three axes. `dist` also works with longer lists:
+
+```python
+lynx = [5, 8, 8, 0.4, 2.1, ...]  # 1000 numbers
+cat = [3, 7, 6, 0.5, 1.9, ...]
+dist(lynx, cat)  # same idea, longer lists
+```
+
+We picked size, speed and aggression by hand. An LLM learns its numbers from text. Like the counts in lesson 4, they're parameters learned from examples. The positions in the list have no names like `size`.
+
+How can reading text give `lynx` numbers close to `cat`? That's the next lesson.
+
+</Step>
+
+<Step>
+
+## What just happened
+
+- A word our program never read has no die. It can borrow the closest word's die and sample from those counts.
+- A list of numbers like `[5, 8, 8]` is a **vector**. With 1, 2 or 3 numbers, you can draw it as a dot on a line, on a plot or in a box.
+- A vector that represents a word is its **embedding**. You can compare two embeddings by measuring the distance between them.
+- Adding a number can change which word is closest. By size alone, a lynx looked like a dog. With three numbers, it looks like a cat.
+- In an LLM, every word has an embedding of the same length: hundreds or thousands of numbers, found by training, not picked by hand.
+
+</Step>

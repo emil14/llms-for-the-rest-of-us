@@ -1,0 +1,204 @@
+---
+// Animals as points: 1 number is a line, 2 numbers a plot, 3 numbers a box you can turn.
+// Below the picture, a table with each animal's numbers. With `distances`, the table also
+// shows what dist() computed for each animal. The new word (lynx) is a hollow orange diamond, so an animal with the same numbers shows through.
+interface Props { dims: 1 | 2 | 3; distances?: boolean }
+const { dims, distances = false } = Astro.props;
+---
+<div class="neighbors" data-dims={dims} data-distances={distances ? '1' : undefined}>
+  <svg role="img" tabindex={dims === 3 ? 0 : undefined} aria-label={`Animals drawn with ${dims} number${dims > 1 ? 's' : ''} each`}></svg>
+  {dims === 3 && <p class="hint">Drag to turn the box. Arrow keys work too.</p>}
+  <table></table>
+</div>
+
+<style>
+  .neighbors { margin: 1.5rem 0; }
+  svg { width: 100%; max-width: 30rem; height: auto; display: block; font: 12px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  svg[tabindex] { touch-action: none; cursor: grab; outline: none; }
+  svg[tabindex]:active { cursor: grabbing; }
+  svg[tabindex]:focus-visible { box-shadow: 0 0 0 2px var(--line); border-radius: 6px; }
+  .hint { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.75rem; font-size: 0.95rem; }
+  :global(.neighbors th), :global(.neighbors td) { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
+  :global(.neighbors th) { color: var(--muted); font-weight: 500; }
+  :global(.neighbors tr.target td) { font-weight: 700; }
+  :global(.neighbors .bar) { display: inline-block; height: 0.5rem; border-radius: 0.25rem; background: var(--ok); vertical-align: middle; margin-right: 0.4rem; }
+  :global(.neighbors .axis) { stroke: var(--muted); stroke-width: 1; fill: none; }
+  :global(.neighbors .grid) { stroke: var(--line); stroke-width: 1; fill: none; }
+  :global(.neighbors .drop) { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+  :global(.neighbors .lead) { stroke: var(--muted); stroke-width: 1; opacity: 0.6; }
+  :global(.neighbors .dot) { fill: var(--ok); }
+  :global(.neighbors .new) { fill: none; stroke: var(--bad); stroke-width: 2.5; }
+  :global(.neighbors text) { fill: currentColor; }
+  :global(.neighbors .muted) { fill: var(--muted); }
+</style>
+
+<script>
+  import { ANIMALS, FEATURES, TARGET, dist } from '../lib/animals';
+
+  type Lab = { x: number; y: number; text: string; bold: boolean };
+  type Rect = [number, number, number, number];
+  type Cand = [number, number, 'start' | 'middle' | 'end'];
+  const hit = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+  // Put each label at the first spot that does not touch other labels or dots.
+  function placeLabels(labs: Lab[], obstacles: Rect[], cands: Cand[]) {
+    const placed: Rect[] = [...obstacles];
+    return labs.map((l) => {
+      const w = l.text.length * 6.6 + 4;
+      let pick = cands[cands.length - 1];
+      let rect: Rect = [0, 0, 0, 0];
+      for (const c of cands) {
+        const left = c[2] === 'start' ? l.x + c[0] : c[2] === 'end' ? l.x + c[0] - w : l.x + c[0] - w / 2;
+        rect = [left, l.y + c[1] - 11, left + w, l.y + c[1] + 4];
+        pick = c;
+        if (!placed.some((p) => hit(p, rect))) break;
+      }
+      placed.push(rect);
+      return { ...l, dx: pick[0], dy: pick[1], anchor: pick[2] };
+    });
+  }
+
+  const dotBox = (x: number, y: number): Rect => [x - 8, y - 8, x + 8, y + 8];
+  const labelSvg = (l: ReturnType<typeof placeLabels>[number]) => {
+    const leader = Math.abs(l.dy) > 24
+      ? `<line class="lead" x1="${l.x}" y1="${l.y}" x2="${l.x}" y2="${l.y + l.dy + (l.dy < 0 ? 4 : -11)}"/>`
+      : '';
+    return `${leader}<text x="${l.x + l.dx}" y="${l.y + l.dy}" text-anchor="${l.anchor}" font-weight="${l.bold ? 700 : 400}">${l.text}</text>`;
+  };
+  const marker = (x: number, y: number, isNew: boolean, r = 6) =>
+    isNew
+      ? `<path class="new" d="M${x} ${y - r - 5} L${x + r + 5} ${y} L${x} ${y + r + 5} L${x - r - 5} ${y} Z"/>`
+      : `<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`;
+  const labels = (pts: { a: { name: string }; x: number; y: number }[]) =>
+    pts.map((p) => ({ x: p.x, y: p.y, text: p.a.name, bold: p.a === TARGET }));
+
+  const AROUND: Cand[] = [
+    [12, 4, 'start'], [-12, 4, 'end'], [0, -14, 'middle'], [0, 22, 'middle'],
+    [14, -12, 'start'], [-14, -12, 'end'], [14, 20, 'start'], [-14, 20, 'end'],
+  ];
+
+  // Dots are drawn new word last, so the diamond stays on top of an animal with the same numbers.
+  const dotsSvg = (pts: { a: unknown; x: number; y: number }[]) =>
+    pts.filter((p) => p.a !== TARGET).map((p) => marker(p.x, p.y, false)).join('') +
+    pts.filter((p) => p.a === TARGET).map((p) => marker(p.x, p.y, true)).join('');
+
+  function line(svg: SVGSVGElement) {
+    svg.setAttribute('viewBox', '0 30 360 130');
+    const X = (v: number) => 24 + v * 31.2;
+    const AY = 95;
+    let s = `<line class="axis" x1="${X(0)}" y1="${AY}" x2="${X(10)}" y2="${AY}"/>`;
+    for (let v = 0; v <= 10; v++)
+      s += `<line class="axis" x1="${X(v)}" y1="${AY - 4}" x2="${X(v)}" y2="${AY + 4}"/><text class="muted" x="${X(v)}" y="${AY + 18}" text-anchor="middle">${v}</text>`;
+    s += `<text class="muted" x="${X(10)}" y="${AY - 10}" text-anchor="end">${FEATURES[0]}</text>`;
+    const pts = ANIMALS.map((a) => ({ a, x: X(a.v[0]), y: AY }));
+    const labs = placeLabels(labels(pts), [...pts.map((p) => dotBox(p.x, p.y)), [0, AY + 6, 360, AY + 24]],
+      [[0, -22, 'middle'], [0, -46, 'middle'], [0, 46, 'middle'], [0, 70, 'middle']]);
+    s += dotsSvg(pts);
+    labs.forEach((l) => (s += labelSvg(l)));
+    svg.innerHTML = s;
+  }
+
+  function plot(svg: SVGSVGElement) {
+    svg.setAttribute('viewBox', '0 0 360 320');
+    const X = (v: number) => 44 + v * 29;
+    const Y = (v: number) => 276 - v * 25;
+    let s = '';
+    for (let v = 0; v <= 10; v++) {
+      s += `<line class="grid" x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(10)}"/><line class="grid" x1="${X(0)}" y1="${Y(v)}" x2="${X(10)}" y2="${Y(v)}"/>`;
+      s += `<text class="muted" x="${X(v)}" y="${Y(0) + 16}" text-anchor="middle">${v}</text><text class="muted" x="${X(0) - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    }
+    s += `<line class="axis" x1="${X(0)}" y1="${Y(0)}" x2="${X(10)}" y2="${Y(0)}"/><line class="axis" x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(10)}"/>`;
+    s += `<text class="muted" x="${X(10)}" y="${Y(0) + 32}" text-anchor="end">${FEATURES[0]} →</text><text class="muted" x="${X(0) - 8}" y="${Y(10) - 10}" text-anchor="start">${FEATURES[1]} ↑</text>`;
+    const pts = ANIMALS.map((a) => ({ a, x: X(a.v[0]), y: Y(a.v[1]) }));
+    const labs = placeLabels(labels(pts), pts.map((p) => dotBox(p.x, p.y)), AROUND);
+    s += dotsSvg(pts);
+    labs.forEach((l) => (s += labelSvg(l)));
+    svg.innerHTML = s;
+  }
+
+  function box(svg: SVGSVGElement) {
+    svg.setAttribute('viewBox', '0 0 360 340');
+    let yaw = 0.6;
+    let pitch = 0.35;
+    const S = 100;
+    const proj = (v: number[]) => {
+      const x = (v[0] - 5) / 5, y = (v[1] - 5) / 5, z = (v[2] - 5) / 5;
+      const x1 = x * Math.cos(yaw) + z * Math.sin(yaw);
+      const z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+      const y2 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+      const z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+      return { x: 180 + x1 * S, y: 165 - y2 * S, z: z2 };
+    };
+    const P = (a: number, b: number, c: number) => proj([a * 5 + 5, b * 5 + 5, c * 5 + 5]);
+    const draw = () => {
+      let s = '';
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        [[P(-1, a, b), P(1, a, b)], [P(a, -1, b), P(a, 1, b)], [P(a, b, -1), P(a, b, 1)]].forEach(([p, q]) =>
+          (s += `<line class="grid" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`));
+      }
+      const o = P(-1, -1, -1);
+      ([[P(1, -1, -1), FEATURES[0]], [P(-1, 1, -1), FEATURES[1]], [P(-1, -1, 1), FEATURES[2]]] as const).forEach(([p, name]) => {
+        const right = p.x >= o.x && p.x < 250;
+        s += `<line class="axis" x1="${o.x}" y1="${o.y}" x2="${p.x}" y2="${p.y}" stroke-width="2"/><text class="muted" x="${p.x + (right ? 6 : -6)}" y="${p.y + 4}" text-anchor="${right ? 'start' : 'end'}">${name} →</text>`;
+      });
+      const pts = ANIMALS.map((a) => ({ a, ...proj(a.v), floor: proj([a.v[0], 0, a.v[2]]) }));
+      pts.forEach((p) => (s += `<line class="drop" x1="${p.x}" y1="${p.y}" x2="${p.floor.x}" y2="${p.floor.y}"/>`));
+      const labs = placeLabels(labels(pts), pts.map((p) => dotBox(p.x, p.y)), AROUND);
+      [...pts].sort((p, q) => p.z - q.z).forEach((p) => (s += marker(p.x, p.y, p.a === TARGET, 5 + 1.5 * p.z)));
+      labs.forEach((l) => (s += labelSvg(l)));
+      svg.innerHTML = s;
+    };
+    let last: [number, number] | null = null;
+    svg.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      last = [e.clientX, e.clientY];
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointerup', () => (last = null));
+    svg.addEventListener('pointercancel', () => (last = null));
+    svg.addEventListener('pointermove', (e) => {
+      if (!last) return;
+      yaw += (e.clientX - last[0]) * 0.01;
+      pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - last[1]) * 0.01));
+      last = [e.clientX, e.clientY];
+      draw();
+    });
+    svg.addEventListener('keydown', (e) => {
+      const turns: Record<string, () => void> = {
+        ArrowLeft: () => (yaw -= 0.1),
+        ArrowRight: () => (yaw += 0.1),
+        ArrowUp: () => (pitch = Math.max(-1.4, pitch - 0.1)),
+        ArrowDown: () => (pitch = Math.min(1.4, pitch + 0.1)),
+      };
+      if (!turns[e.key]) return;
+      e.preventDefault();
+      turns[e.key]();
+      draw();
+    });
+    draw();
+  }
+
+  document.querySelectorAll<HTMLElement>('.neighbors').forEach((root) => {
+    const m = Number(root.dataset.dims);
+    const showDist = root.dataset.distances === '1';
+    const svg = root.querySelector('svg') as SVGSVGElement;
+    if (m === 1) line(svg);
+    else if (m === 2) plot(svg);
+    else box(svg);
+
+    const others = ANIMALS.filter((a) => a !== TARGET);
+    const max = Math.max(...others.map((a) => dist(TARGET.v, a.v, m)));
+    const nums = (v: number[]) => `[${v.slice(0, m).join(', ')}]`;
+    root.querySelector('table')!.innerHTML =
+      `<tr><th>animal</th><th>${FEATURES.slice(0, m).join(', ')}</th>${showDist ? `<th>dist to ${TARGET.name}</th>` : ''}</tr>` +
+      `<tr class="target"><td>${TARGET.name} (new)</td><td>${nums(TARGET.v)}</td>${showDist ? '<td></td>' : ''}</tr>` +
+      others
+        .map((a) => {
+          const d = dist(TARGET.v, a.v, m);
+          const cell = showDist ? `<td><span class="bar" style="width:${Math.round((d / max) * 80)}px"></span>${d.toFixed(1)}</td>` : '';
+          return `<tr><td>${a.name}</td><td>${nums(a.v)}</td>${cell}</tr>`;
+        })
+        .join('');
+  });
+</script>
