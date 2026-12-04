@@ -1,0 +1,78 @@
+---
+// The reader moves one word's position and sees the chances the program computes from it.
+import { EXAMPLES } from '../lib/embedding-training';
+const words = EXAMPLES.filter(({ word }) => word === 'cat' || word === 'dog');
+---
+<div class="position-chance" data-words={JSON.stringify(words)}>
+  <div class="pick" role="group" aria-label="Word">
+    {words.map(({ word }, i) => (
+      <button type="button" class="widget-button" data-word={word} aria-pressed={i === 0 ? 'true' : 'false'}>{word}</button>
+    ))}
+  </div>
+  <label>
+    <code>position["<span data-name>cat</span>"]</code> = <b data-position></b>
+    <input type="range" min="0" max="10" step="1" />
+  </label>
+  <pre class="calc" data-calc></pre>
+  <div class="bars">
+    <div class="bar-row" data-row="hunts"><code>hunts</code><span class="bar"><span></span></span><span data-pct></span></div>
+    <div class="bar-row" data-row="runs"><code>runs</code><span class="bar"><span></span></span><span data-pct></span></div>
+  </div>
+  <p class="verdict" data-verdict></p>
+</div>
+
+<style>
+  .position-chance { margin: 1.5rem 0; }
+  .pick { margin-bottom: .75rem; }
+  .pick .widget-button[aria-pressed='true'] { border-color: var(--ok); outline: 1px solid var(--ok); font-weight: 700; }
+  label { display: block; }
+  input { width: 100%; margin-top: .25rem; }
+  .bar-row { display: grid; grid-template-columns: 4rem 1fr 3.5rem; gap: .5rem; align-items: center; margin: .3rem 0; }
+  .bar-row [data-pct] { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: .8rem; background: var(--code); border-radius: 3px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--ok); }
+  .bar-row.right .bar span { background: var(--bad); }
+  .bar-row.right code { font-weight: 700; }
+  .verdict { margin: .75rem 0 0; }
+</style>
+
+<script>
+  import { chanceOf } from '../lib/embedding-training';
+
+  document.querySelectorAll<HTMLElement>('.position-chance').forEach((root) => {
+    const words: { word: string; next: 'hunts' | 'runs'; start: number }[] = JSON.parse(root.dataset.words!);
+    const positions = new Map(words.map(({ word, start }) => [word, start]));
+    const slider = root.querySelector('input')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-word]')];
+    let current = words[0];
+
+    const draw = () => {
+      const position = positions.get(current.word)!;
+      slider.value = String(position);
+      root.querySelector('[data-name]')!.textContent = current.word;
+      root.querySelector('[data-position]')!.textContent = String(position);
+      const hunts = chanceOf(position, 'hunts');
+      const runs = chanceOf(position, 'runs');
+      root.querySelector('[data-calc]')!.textContent =
+        `chance_hunts = ${position} * 10 = ${hunts}%\nchance_runs  = 100 - ${hunts} = ${runs}%`;
+      for (const [word, pct] of [['hunts', hunts], ['runs', runs]] as const) {
+        const row = root.querySelector<HTMLElement>(`[data-row="${word}"]`)!;
+        row.classList.toggle('right', word === current.next);
+        row.querySelector<HTMLElement>('.bar span')!.style.width = `${pct}%`;
+        row.querySelector('[data-pct]')!.textContent = `${pct}%`;
+      }
+      const sure = chanceOf(position, current.next) === 100;
+      root.querySelector('[data-verdict]')!.innerHTML =
+        `The text says <code>${current.word} ${current.next}</code>. ` +
+        (sure ? `The program gives <code>${current.next}</code> 100% ✓` : `The program gives <code>${current.next}</code> only ${chanceOf(position, current.next)}% ✗`);
+    };
+
+    slider.addEventListener('input', () => { positions.set(current.word, Number(slider.value)); draw(); });
+    buttons.forEach((button) => button.addEventListener('click', () => {
+      current = words.find(({ word }) => word === button.dataset.word)!;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      draw();
+    }));
+    draw();
+  });
+</script>
