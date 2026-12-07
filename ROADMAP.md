@@ -1,6 +1,8 @@
 # Ideas for later lessons
 
-Core first: understand the LLM itself (the ML part). Applied topics come near the end.
+The book explains the ML inside an LLM. The core ends with a tiny model on the page that the reader trains on a short text and that writes next words: the same parts as a real LLM, only smaller (agreed 2026-12-08).
+
+No libraries: every idea is shown in plain Python with lists and loops, and the widgets run it in the browser. Libraries like PyTorch add speed and automatic gradients, not ideas. At most, an optional box maps our code to PyTorch line by line, so nanoGPT-style code stops looking scary.
 
 ## Core (ML)
 - Approved arc for lessons 7–8 (2026-12-08). Lessons 1–6 stay. Nothing is "forgotten": the die and the roll stay (an LLM outputs a die every step), embeddings stay, counts become the check.
@@ -13,7 +15,8 @@ Core first: understand the LLM itself (the ML part). Applied topics come near th
 - How to measure the distance between two long vectors. Start from Emil's guess (subtract element by element, add up) and show why negatives cancel; then squares (`dist`), and the dot product / cosine that LLMs actually use.
 - Why it's fast: the model file is a big table of numbers, finding a word's embedding is just reading row N, and an LLM doesn't search for similar words. Every step is plain multiplications and additions, billions of them, done in parallel on a GPU. Not a database. Vector databases with indexes are a different tool (RAG).
 
-## Applied (near the end)
+## Out of scope for now (builder topics, not ML; maybe a separate book)
+Keep only what follows from the mechanism: the context window is the text before the gap, and a tool call is just text the model writes.
 - Context, context window.
 - API calls, the OpenAI API format.
 - Tool calling, structured output, streaming.
