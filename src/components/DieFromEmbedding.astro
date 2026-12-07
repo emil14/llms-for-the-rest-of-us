@@ -1,0 +1,149 @@
+---
+// Lesson 7: the die is built from the word's embedding.
+// `aggression` faces of 10 say `hunts`, the rest say `runs`.
+// A table shows every animal's embedding and the 10 faces the rule built; the picked animal's die can be rolled.
+import { SETS } from '../lib/animals';
+interface Props { set?: keyof typeof SETS; only?: string }
+const { set = 'fox', only } = Astro.props;
+const animals = SETS[set]
+  .map((a, i) => ({ ...a, isNew: i === 0 }))
+  .filter((a) => !only || a.name === only);
+const facesOf = (v: number[]) => Array.from({ length: 10 }, (_, i) => (i < v[2] ? 'hunts' : 'runs'));
+const first = animals[0];
+---
+<div class="die-from-embedding" data-animals={JSON.stringify(animals.map((a) => ({ name: a.name, faces: facesOf(a.v) })))}>
+  <table>
+    <tr><th>animal</th><th>size, speed, <b>aggression</b></th><th>die: 10 faces</th></tr>
+    {animals.map((a) => (
+      <tr class:list={{ picked: a === first }} data-name={a.name}>
+        <td>
+          {animals.length > 1
+            ? <button type="button" aria-pressed={a === first ? 'true' : 'false'}>{a.name}{a.isNew && ' (new)'}</button>
+            : <span>{a.name}</span>}
+        </td>
+        <td><code>[{a.v[0]}, {a.v[1]}, <b>{a.v[2]}</b>]</code></td>
+        <td>
+          <div class="strip" role="img" aria-label={`${a.v[2]} faces say hunts, ${10 - a.v[2]} say runs`}>
+            {facesOf(a.v).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}
+          </div>
+          <small>{a.v[2]} × <code>hunts</code>, {10 - a.v[2]} × <code>runs</code></small>
+        </td>
+      </tr>
+    ))}
+  </table>
+  {animals.length > 1 && <p class="hint">Click an animal to put its die below. H = <code>hunts</code>, R = <code>runs</code>.</p>}
+  <div class="roll">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g class="d10">
+        <polygon class="side" points="50,4 6,44 10,64 24,54" />
+        <polygon class="side" points="50,4 94,44 90,64 76,54" />
+        <polygon class="side low" points="50,97 10,64 24,54 50,68" />
+        <polygon class="side low" points="50,97 90,64 76,54 50,68" />
+        <polygon class="front" points="50,4 24,54 50,68 76,54" />
+        <text x="50" y="52" text-anchor="middle">?</text>
+      </g>
+    </svg>
+    <div>
+      <p class="which"><code>die_for("{first.name}")</code></p>
+      <button type="button" class="widget-button" data-roll>Roll the die</button>
+      <output aria-live="polite">Result · —</output>
+    </div>
+  </div>
+</div>
+
+<style>
+  .die-from-embedding { margin: 1.5rem 0; }
+  table { width: 100%; margin: 0; font-size: .95rem; }
+  td { vertical-align: middle; padding-right: .75rem; }
+  tr.picked td { background: color-mix(in srgb, var(--ok) 8%, transparent); }
+  td button {
+    font: inherit; color: inherit; background: var(--code); cursor: pointer;
+    border: 1px solid var(--line); border-radius: 6px; padding: .15rem .55rem;
+  }
+  td button[aria-pressed="true"] { border-color: var(--ok); font-weight: 700; }
+  .strip { display: grid; grid-template-columns: repeat(10, 1.35rem); gap: 2px; }
+  .strip span {
+    text-align: center; font: 700 .7rem/1.35rem ui-monospace, monospace; border-radius: 3px;
+    border: 1px solid; transition: outline-color .1s;
+    outline: 2px solid transparent; outline-offset: 1px;
+  }
+  .strip .hunts { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
+  .strip .runs { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
+  .strip span.lit { outline-color: var(--fg); }
+  small { color: var(--muted); }
+  .hint { color: var(--muted); font-size: .85rem; margin: .4rem 0 0; }
+  .roll { display: flex; align-items: center; gap: 1rem; margin-top: .75rem; }
+  .roll svg { width: 6.5rem; flex: none; overflow: visible; }
+  .d10 { transform-origin: 50px 50px; }
+  .d10 polygon { stroke: var(--fg); stroke-width: 1.2; stroke-linejoin: round; }
+  .d10 .side { fill: color-mix(in srgb, var(--fg) 10%, var(--bg)); }
+  .d10 .low { fill: color-mix(in srgb, var(--fg) 18%, var(--bg)); }
+  .d10 .front { fill: var(--code); }
+  .d10.hunts .front { fill: color-mix(in srgb, var(--ok) 30%, var(--bg)); }
+  .d10.runs .front { fill: color-mix(in srgb, var(--bad) 30%, var(--bg)); }
+  .d10 text { font: 700 9px ui-monospace, monospace; fill: var(--fg); }
+  .d10.spin { animation: spin .7s ease-in-out; }
+  @keyframes spin {
+    0% { transform: rotate(0) translateY(0); }
+    40% { transform: rotate(200deg) translateY(-8px); }
+    100% { transform: rotate(360deg) translateY(0); }
+  }
+  .which { margin: 0 0 .4rem; }
+  output { display: block; color: var(--muted); font-size: .85rem; margin-top: .35rem; }
+  .roll button { margin: 0; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.die-from-embedding').forEach((root) => {
+    const animals: { name: string; faces: string[] }[] = JSON.parse(root.dataset.animals!);
+    const d10 = root.querySelector<SVGGElement>('.d10')!;
+    const label = root.querySelector<SVGTextElement>('.d10 text')!;
+    const which = root.querySelector('.which code')!;
+    const output = root.querySelector('output')!;
+    const rollButton = root.querySelector<HTMLButtonElement>('[data-roll]')!;
+    let picked = animals[0];
+    let rolling = false;
+
+    const tiles = () => [...root.querySelectorAll<HTMLElement>(`tr[data-name="${picked.name}"] .strip span`)];
+    const clear = () => root.querySelectorAll('.strip span.lit').forEach((t) => t.classList.remove('lit'));
+    const reset = () => {
+      clear();
+      d10.classList.remove('hunts', 'runs');
+      label.textContent = '?';
+      output.textContent = 'Result · —';
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('td button').forEach((button) => button.addEventListener('click', () => {
+      if (rolling) return;
+      const row = button.closest('tr')!;
+      picked = animals.find((a) => a.name === row.dataset.name)!;
+      root.querySelectorAll('tr').forEach((r) => r.classList.toggle('picked', r === row));
+      root.querySelectorAll('td button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      which.textContent = `die_for("${picked.name}")`;
+      reset();
+    }));
+
+    rollButton.addEventListener('click', async () => {
+      if (rolling) return;
+      rolling = true;
+      reset();
+      const index = Math.floor(Math.random() * 10);
+      const face = picked.faces[index];
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        d10.classList.add('spin');
+        for (let i = 0; i < 9; i++) {
+          clear();
+          tiles()[Math.floor(Math.random() * 10)].classList.add('lit');
+          await new Promise((r) => setTimeout(r, 75));
+        }
+        d10.classList.remove('spin');
+      }
+      clear();
+      tiles()[index].classList.add('lit');
+      d10.classList.add(face);
+      label.textContent = face;
+      output.textContent = `Result · ${face} (face ${index + 1} of 10)`;
+      rolling = false;
+    });
+  });
+</script>

@@ -1,11 +1,12 @@
 ---
 // Animals as points: 1 number is a line, 2 numbers a plot, 3 numbers a box you can turn.
 // Below the picture, a table with each animal's numbers. With `distances`, the table also
-// shows what dist() computed for each animal. The new word (lynx) is a hollow orange diamond, so an animal with the same numbers shows through.
-interface Props { dims: 1 | 2 | 3; distances?: boolean }
-const { dims, distances = false } = Astro.props;
+// shows what dist() computed for each animal. The new word (first in the set) is a hollow orange diamond, so an animal with the same numbers shows through.
+import { SETS } from '../lib/animals';
+interface Props { dims: 1 | 2 | 3; distances?: boolean; set?: keyof typeof SETS }
+const { dims, distances = false, set = 'lynx' } = Astro.props;
 ---
-<div class="neighbors" data-dims={dims} data-distances={distances ? '1' : undefined}>
+<div class="neighbors" data-dims={dims} data-animals={JSON.stringify(SETS[set])} data-distances={distances ? '1' : undefined}>
   <svg role="img" tabindex={dims === 3 ? 0 : undefined} aria-label={`Animals drawn with ${dims} number${dims > 1 ? 's' : ''} each`}></svg>
   {dims === 3 && <p class="hint">Drag to turn the box. Arrow keys work too.</p>}
   <table></table>
@@ -34,9 +35,10 @@ const { dims, distances = false } = Astro.props;
 </style>
 
 <script>
-  import { ANIMALS, FEATURES, TARGET, dist } from '../lib/animals';
+  import { FEATURES, dist, type Animal } from '../lib/animals';
   import { bindOrbit, clampPitch } from '../lib/orbit';
 
+  type A = Animal & { isNew?: boolean };
   type Lab = { x: number; y: number; text: string; bold: boolean };
   type Rect = [number, number, number, number];
   type Cand = [number, number, 'start' | 'middle' | 'end'];
@@ -71,8 +73,8 @@ const { dims, distances = false } = Astro.props;
     isNew
       ? `<path class="new" d="M${x} ${y - r - 5} L${x + r + 5} ${y} L${x} ${y + r + 5} L${x - r - 5} ${y} Z"/>`
       : `<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`;
-  const labels = (pts: { a: { name: string }; x: number; y: number }[]) =>
-    pts.map((p) => ({ x: p.x, y: p.y, text: p.a.name, bold: p.a === TARGET }));
+  const labels = (pts: { a: A; x: number; y: number }[]) =>
+    pts.map((p) => ({ x: p.x, y: p.y, text: p.a.name, bold: !!p.a.isNew }));
 
   const AROUND: Cand[] = [
     [12, 4, 'start'], [-12, 4, 'end'], [0, -14, 'middle'], [0, 22, 'middle'],
@@ -80,11 +82,11 @@ const { dims, distances = false } = Astro.props;
   ];
 
   // Dots are drawn new word last, so the diamond stays on top of an animal with the same numbers.
-  const dotsSvg = (pts: { a: unknown; x: number; y: number }[]) =>
-    pts.filter((p) => p.a !== TARGET).map((p) => marker(p.x, p.y, false)).join('') +
-    pts.filter((p) => p.a === TARGET).map((p) => marker(p.x, p.y, true)).join('');
+  const dotsSvg = (pts: { a: A; x: number; y: number }[]) =>
+    pts.filter((p) => !p.a.isNew).map((p) => marker(p.x, p.y, false)).join('') +
+    pts.filter((p) => p.a.isNew).map((p) => marker(p.x, p.y, true)).join('');
 
-  function line(svg: SVGSVGElement) {
+  function line(svg: SVGSVGElement, ANIMALS: A[]) {
     svg.setAttribute('viewBox', '0 30 360 130');
     const X = (v: number) => 24 + v * 31.2;
     const AY = 95;
@@ -100,7 +102,7 @@ const { dims, distances = false } = Astro.props;
     svg.innerHTML = s;
   }
 
-  function plot(svg: SVGSVGElement) {
+  function plot(svg: SVGSVGElement, ANIMALS: A[]) {
     svg.setAttribute('viewBox', '0 0 360 320');
     const X = (v: number) => 44 + v * 29;
     const Y = (v: number) => 276 - v * 25;
@@ -118,7 +120,7 @@ const { dims, distances = false } = Astro.props;
     svg.innerHTML = s;
   }
 
-  function box(svg: SVGSVGElement) {
+  function box(svg: SVGSVGElement, ANIMALS: A[]) {
     svg.setAttribute('viewBox', '0 0 360 340');
     let yaw = 0.6;
     let pitch = 0.35;
@@ -146,7 +148,7 @@ const { dims, distances = false } = Astro.props;
       const pts = ANIMALS.map((a) => ({ a, ...proj(a.v), floor: proj([a.v[0], 0, a.v[2]]) }));
       pts.forEach((p) => (s += `<line class="drop" x1="${p.x}" y1="${p.y}" x2="${p.floor.x}" y2="${p.floor.y}"/>`));
       const labs = placeLabels(labels(pts), pts.map((p) => dotBox(p.x, p.y)), AROUND);
-      [...pts].sort((p, q) => p.z - q.z).forEach((p) => (s += marker(p.x, p.y, p.a === TARGET, 5 + 1.5 * p.z)));
+      [...pts].sort((p, q) => p.z - q.z).forEach((p) => (s += marker(p.x, p.y, !!p.a.isNew, 5 + 1.5 * p.z)));
       labs.forEach((l) => (s += labelSvg(l)));
       svg.innerHTML = s;
     };
@@ -161,10 +163,13 @@ const { dims, distances = false } = Astro.props;
   document.querySelectorAll<HTMLElement>('.neighbors').forEach((root) => {
     const m = Number(root.dataset.dims);
     const showDist = root.dataset.distances === '1';
+    const ANIMALS: A[] = JSON.parse(root.dataset.animals!);
+    const TARGET = ANIMALS[0];
+    TARGET.isNew = true;
     const svg = root.querySelector('svg') as SVGSVGElement;
-    if (m === 1) line(svg);
-    else if (m === 2) plot(svg);
-    else box(svg);
+    if (m === 1) line(svg, ANIMALS);
+    else if (m === 2) plot(svg, ANIMALS);
+    else box(svg, ANIMALS);
 
     const others = ANIMALS.filter((a) => a !== TARGET);
     const max = Math.max(...others.map((a) => dist(TARGET.v, a.v, m)));

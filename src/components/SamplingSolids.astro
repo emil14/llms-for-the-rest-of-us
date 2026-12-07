@@ -4,12 +4,15 @@ import { countPairs, facesAfter } from '../lib/bigram';
 interface Props {
   counts: ReturnType<typeof countPairs>;
   batchRolls?: boolean;
+  // Words whose die to show. Two faces make a coin, six a die.
+  words?: string[];
 }
-const { counts, batchRolls = false } = Astro.props;
-const objects = [
-  { word: 'the', shape: 'die', angles: ['Y(0deg)', 'Y(90deg)', 'Y(180deg)', 'Y(270deg)', 'X(90deg)', 'X(-90deg)'] },
-  { word: 'cat', shape: 'coin', angles: ['Y(0deg)', 'Y(180deg)'] },
-];
+const { counts, batchRolls = false, words = ['the', 'cat'] } = Astro.props;
+const dieAngles = ['Y(0deg)', 'Y(90deg)', 'Y(180deg)', 'Y(270deg)', 'X(90deg)', 'X(-90deg)'];
+const coinAngles = ['Y(0deg)', 'Y(180deg)'];
+const objects = words.map((word) => facesAfter(counts, word).length === 2
+  ? { word, shape: 'coin', angles: coinAngles }
+  : { word, shape: 'die', angles: dieAngles });
 const segments = 32;
 const chord = Math.sin(Math.PI / segments);
 const apothem = Math.cos(Math.PI / segments) / 2;
