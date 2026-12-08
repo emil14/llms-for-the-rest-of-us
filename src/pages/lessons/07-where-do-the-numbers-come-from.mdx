@@ -4,6 +4,7 @@ title: 7. A die of its own
 description: "Instead of borrowing a die, the program builds one from the word's embedding, and the text decides what the rule uses."
 published: 2026-12-04
 ---
+import BorrowedDie from '../../components/BorrowedDie.astro';
 import Choice from '../../components/Choice.astro';
 import DieFromEmbedding from '../../components/DieFromEmbedding.astro';
 import HuntsLine from '../../components/HuntsLine.astro';
@@ -59,7 +60,7 @@ Now the program reads a text about what animals do:
 
 <pre class="wrap">{SEVEN_TEXT}</pre>
 
-A real LLM reads billions of words from books, sites and forums. This text stands in for them: smaller, but the idea is the same.
+A strange text: four sentences, shuffled and repeated. That's on purpose. It's simple enough to check by eye, and it's enough for the idea. A real LLM reads billions of words from books, sites and forums; the idea is the same.
 
 The program counts what comes after `cat` and after `dog`, like in lesson 4. Each animal comes up 10 times, so each die gets 10 faces:
 
@@ -79,9 +80,30 @@ How many faces of the 🐶 `dog` die say `hunts`?
 
 <Step>
 
+## Borrow the cat's die?
+
+There's no lynx in this text, so there's no counted die for it. The lesson 6 way: borrow the die of the closest animal, the cat.
+
+<BorrowedDie />
+
+The lynx's embedding says it's more aggressive than the cat: 8 against 6. With the borrowed die, how often does the lynx hunt?
+
+<Choice
+  options={["more often than the cat", "just as often as the cat", "less often than the cat"]}
+  answer="just as often as the cat"
+  why="The borrowed die is a copy of the cat's: 6 faces `hunts`. The lynx's own embedding, `[5, 8, 8]`, isn't used at all."
+  hint="Compare the H faces in the `cat` and `lynx` rows."
+/>
+
+</Step>
+
+<Step>
+
 ## Build the die from the embedding
 
-There's no lynx in this text, so there's no counted die for it. Borrowing would copy the cat's. Instead, the program can build a new die from the lynx's own embedding, `[5, 8, 8]`. For that, it needs a rule that turns an embedding into a die.
+That's the problem with borrowing. The program has an embedding for the lynx and throws it away: any word closest to the cat gets the same die, however different its own numbers are.
+
+Better: build a new die from the lynx's own embedding, `[5, 8, 8]`. For that, the program needs a rule that turns an embedding into a die.
 
 We write the shape of the rule: take one number `n` from the embedding, make `n` faces `hunts` and the rest `runs`:
 
@@ -91,7 +113,7 @@ def die_for(word):
     return ["hunts"] * n + ["runs"] * (10 - n)
 ```
 
-Which number should `n` be? We don't guess. We check each one against the text: the rule's die for `cat` and `dog` should look like the dice counted above. Try all three.
+Which number should `n` be? We don't guess: we already have right answers. The dice counted for `cat` and `dog` came from the text, like the right answers in lesson 3. Nobody labeled them. A good rule builds the same dice from the embeddings. Try all three numbers and compare.
 
 <PickNumber />
 
@@ -141,8 +163,8 @@ How many faces of the 🐆 `lynx` die say `hunts`?
 ## What just happened
 
 - The die and the roll stay. An LLM also rolls a die for the next word, every time.
-- Before, dice came from counts, and a word missing from the text had to borrow one. Now a rule builds a die from any word's embedding.
-- We wrote the shape of the rule. Which number it uses, we chose by checking against the text: the option with the smallest mismatch, like `X` in lesson 2.
+- Before, dice came from counts, and a word missing from the text borrowed one, ignoring its own embedding. Now a rule builds a die from any word's embedding.
+- We wrote the shape of the rule. Which number it uses, we chose by checking against right answers from the text, the counted dice: the option with the smallest mismatch, like `X` in lesson 2.
 - In an LLM, the rule's shape is general: multiply and add. Training decides how much each number of the embedding matters.
 - We still typed the embeddings ourselves. Where an LLM gets them is the next lesson.
 
