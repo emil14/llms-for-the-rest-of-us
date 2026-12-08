@@ -4,6 +4,8 @@ Lesson titles stay plain and a bit playful ("Pick a number", "Where do the right
 
 When a question asks readers to work out a result, show the evidence and save the result for answer feedback.
 
+Once a lesson introduces an ML term (embedding, vector, loss, parameter, sampling…), later lessons keep using it instead of plain stand-ins like "the numbers"; remind what it means the next one or two times, then use it as is. Learning the terms is one of the book's goals.
+
 Bring back the relevant piece of a previous widget when a new example builds on it. When a widget shows several numbers, name the source the question uses.
 
 Keep snippets focused on the idea. Use literal inputs when setup syntax would get in the way. Show a second input when one could make a general rule look like a special case.
