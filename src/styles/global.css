@@ -82,3 +82,4 @@ th { color: var(--muted); font-weight: normal; font-size: 0.9rem; }
 .widget-button { font: inherit; color: inherit; background: var(--code); border: 1px solid var(--line);
   border-radius: 6px; padding: 0.3rem 0.7rem; margin: 0.6rem 0.4rem 0 0; cursor: pointer; }
 .widget-button:hover { border-color: var(--muted); }
+pre.wrap { white-space: pre-wrap; font-family: inherit; font-size: 1rem; }

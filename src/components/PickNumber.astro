@@ -1,0 +1,90 @@
+---
+// Lesson 7: the reader picks which number of the embedding the rule uses as `n`.
+// For each animal from the text, the table shows the die the rule builds, the die counted
+// in the text, and how many faces they're off by. The total is the mismatch to compare.
+import { FEATURES, SEVEN, TEXT_HUNTS } from '../lib/animals';
+const animals = SEVEN.filter((a) => TEXT_HUNTS[a.name] !== undefined)
+  .map((a) => ({ name: a.name, icon: a.icon, v: a.v, text: TEXT_HUNTS[a.name] }));
+const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunts' : 'runs'));
+---
+<div class="pick-number" data-animals={JSON.stringify(animals)}>
+  <p class="ask">Which number of the embedding should be <code>n</code>?</p>
+  <div class="choices">
+    {FEATURES.map((f, i) => <button type="button" class="widget-button" data-index={i} aria-pressed={i === 0 ? 'true' : 'false'}>{f}</button>)}
+  </div>
+  <pre class="calc"><code>n = <span data-feature>{FEATURES[0]}</span></code></pre>
+  <table>
+    <tr><th>animal</th><th>embedding</th><th>die from the rule</th><th>die counted in the text</th><th>off by</th></tr>
+    {animals.map((a) => (
+      <tr data-name={a.name}>
+        <td>{a.icon} {a.name}</td>
+        <td><code data-embedding></code></td>
+        <td><div class="strip" data-rule></div><small data-rule-label></small></td>
+        <td>
+          <div class="strip">{strip(a.text).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}</div>
+          <small>{a.text} × <code>hunts</code></small>
+        </td>
+        <td data-off></td>
+      </tr>
+    ))}
+  </table>
+  <p class="total" data-total></p>
+  <p class="tried" data-tried></p>
+</div>
+
+<style>
+  .pick-number { margin: 1.5rem 0; }
+  .ask { margin: 0 0 .25rem; }
+  .choices { display: flex; flex-wrap: wrap; }
+  .choices button[aria-pressed="true"] { border-color: var(--ok); font-weight: 700; }
+  .calc { margin: .6rem 0 0; }
+  table { width: 100%; margin: .5rem 0 0; font-size: .92rem; }
+  td { vertical-align: middle; padding-right: .6rem; }
+  .strip { display: grid; grid-template-columns: repeat(10, .95rem); gap: 2px; }
+  .strip :global(span) {
+    text-align: center; font: 700 .6rem/1.1rem ui-monospace, monospace; border-radius: 3px; border: 1px solid;
+  }
+  .strip :global(.hunts) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
+  .strip :global(.runs) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
+  small { color: var(--muted); }
+  .total { margin: .6rem 0 0; font-weight: 600; }
+  .tried { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; }
+</style>
+
+<script>
+  import { FEATURES } from '../lib/animals';
+
+  document.querySelectorAll<HTMLElement>('.pick-number').forEach((root) => {
+    const animals: { name: string; v: number[]; text: number }[] = JSON.parse(root.dataset.animals!);
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-index]')];
+    const faces = (n: number) =>
+      Array.from({ length: 10 }, (_, i) => (i < n ? '<span class="hunts">H</span>' : '<span class="runs">R</span>')).join('');
+
+    const show = (index: number) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.index) === index)));
+      root.querySelector('[data-feature]')!.textContent = FEATURES[index];
+      let total = 0;
+      for (const a of animals) {
+        const row = root.querySelector(`tr[data-name="${a.name}"]`)!;
+        const n = a.v[index];
+        const off = Math.abs(n - a.text);
+        total += off;
+        row.querySelector('[data-embedding]')!.innerHTML =
+          `[${a.v.map((x, i) => (i === index ? `<b>${x}</b>` : String(x))).join(', ')}]`;
+        row.querySelector('[data-rule]')!.innerHTML = faces(n);
+        row.querySelector('[data-rule-label]')!.innerHTML = `${n} × <code>hunts</code>`;
+        row.querySelector('[data-off]')!.textContent = off === 0 ? '0 ✓' : `${off} face${off === 1 ? '' : 's'}`;
+      }
+      root.querySelector('[data-total]')!.textContent =
+        `With n = ${FEATURES[index]}: off by ${total} face${total === 1 ? '' : 's'} in total.`;
+      tried.set(index, total);
+      root.querySelector('[data-tried]')!.innerHTML = 'Tried so far: ' + FEATURES
+        .map((f, i) => (tried.has(i) ? `<code>${f}</code> off by ${tried.get(i)}` : `<code>${f}</code> not tried`))
+        .join(' · ');
+    };
+    const tried = new Map<number, number>();
+
+    buttons.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.index))));
+    show(0);
+  });
+</script>

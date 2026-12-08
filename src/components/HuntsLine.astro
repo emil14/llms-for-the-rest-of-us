@@ -1,16 +1,15 @@
 ---
-// Lesson 7: one aggression scale, read two ways. Above it, each animal at its aggression,
-// with a calm sheep at 0 and a shark at 10 for reference. Below it, the same number
-// read as how many of 10 faces say `hunts`: 0 always runs, 10 always hunts.
-import { SETS } from '../lib/animals';
-interface Props { set?: keyof typeof SETS }
-const animals = SETS[Astro.props.set ?? 'fox'];
+// Lesson 7: one aggression scale, read two ways. Above it, the animals from the text at their
+// aggression, with a calm sheep at 0 and a shark at 10 for reference. Below it, dashed lines
+// lead from 0, 5 and 10 to the dice they build: always runs, half and half, always hunts.
+import { SEVEN } from '../lib/animals';
+const animals = SEVEN.slice(1);
 const X = (v: number) => 30 + v * 30;
 const AXIS = 74;
 const ticks = Array.from({ length: 11 }, (_, v) => v);
 const marks = [
-  { v: 0, icon: '🐑', text: 'not aggressive at all' },
-  { v: 10, icon: '🦈', text: 'as aggressive as it gets' },
+  { v: 0, icon: '🐑', text: 'not aggressive', anchor: 'start', x: X(0) - 6 },
+  { v: 10, icon: '🦈', text: 'very aggressive', anchor: 'end', x: X(10) + 6 },
 ];
 const ends = [
   { n: 0, text: 'always runs', anchor: 'start', x: X(0) - 6, left: X(0) - 6 },
@@ -19,12 +18,12 @@ const ends = [
 ];
 ---
 <figure class="hunts-line">
-  <svg viewBox="0 0 360 178" role="img" aria-label={`Aggression from 0 to 10, which is also how many of 10 faces say hunts: ${animals.map((a) => `${a.name} ${a.v[2]}`).join(', ')}`}>
-    <text class="title" x={X(0) - 6} y="14">aggression</text>
+  <svg viewBox="0 0 360 170" role="img" aria-label={`Aggression from 0 to 10 is how many of 10 faces say hunts: ${animals.map((a) => `${a.name} ${a.v[2]}`).join(', ')}`}>
+    <text class="title" x={X(0) - 6} y="14">aggression = how many of 10 faces say <tspan class="mono">hunts</tspan></text>
     {marks.map((m) => (
       <g>
         <text class="icon ref" x={X(m.v)} y={AXIS - 12} text-anchor="middle">{m.icon}</text>
-        <text class="muted small" x={m.v === 0 ? X(0) - 6 : X(10) + 6} y={AXIS - 34} text-anchor={m.v === 0 ? 'start' : 'end'}>{m.text}</text>
+        <text class="muted small" x={m.x} y={AXIS - 34} text-anchor={m.anchor}>{m.text}</text>
       </g>
     ))}
     {animals.map((a) => (
@@ -40,12 +39,12 @@ const ends = [
         <text class="muted" x={X(v)} y={AXIS + 17} text-anchor="middle">{v}</text>
       </g>
     ))}
-    <text class="title" x={X(0) - 6} y={AXIS + 42}>= faces that say <tspan class="mono">hunts</tspan>, out of 10</text>
     {ends.map((e) => (
       <g>
-        <text class="muted" x={e.x} y={AXIS + 66} text-anchor={e.anchor}>{e.text}</text>
+        <line class="drop" x1={X(e.n)} y1={AXIS + 23} x2={X(e.n)} y2={AXIS + 50} />
+        <text class="muted" x={e.x} y={AXIS + 64} text-anchor={e.anchor}>{e.text}</text>
         {Array.from({ length: 10 }, (_, i) => (
-          <rect class={i < e.n ? 'hunts' : 'runs'} x={e.left + i * 5.4} y={AXIS + 74} width="4.6" height="10" rx="1" />
+          <rect class={i < e.n ? 'hunts' : 'runs'} x={e.left + i * 5.4} y={AXIS + 72} width="4.6" height="10" rx="1" />
         ))}
       </g>
     ))}
@@ -56,13 +55,14 @@ const ends = [
   .hunts-line { margin: 1.5rem 0; }
   svg { width: 100%; max-width: 30rem; height: auto; display: block; font: 12px system-ui, sans-serif; }
   .axis { stroke: var(--muted); stroke-width: 1; }
+  .drop { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
   .dot { fill: var(--fg); }
   .icon { font-size: 17px; }
   .ref { opacity: .55; }
   text { fill: currentColor; }
   .title { font-weight: 600; }
   .muted { fill: var(--muted); }
-  .small { font-size: 10px; }
+  .small { font-size: 11px; }
   .mono { font-family: ui-monospace, monospace; }
   .hunts { fill: var(--ok); }
   .runs { fill: var(--bad); }

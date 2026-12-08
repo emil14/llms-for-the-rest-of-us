@@ -6,7 +6,7 @@
 // into a 3D ten-sided die you can turn and roll, once or 100 times.
 import { SETS, TEXT_HUNTS } from '../lib/animals';
 interface Props { set?: keyof typeof SETS; only?: string; source?: 'rule' | 'text' }
-const { set = 'fox', only, source = 'rule' } = Astro.props;
+const { set = 'seven', only, source = 'rule' } = Astro.props;
 const fromText = source === 'text';
 const animals = SETS[set]
   .map((a, i) => ({ ...a, isNew: i === 0, hunts: fromText ? TEXT_HUNTS[a.name] : a.v[2] }))
