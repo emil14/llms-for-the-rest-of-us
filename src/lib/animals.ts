@@ -21,7 +21,10 @@ export const ANIMALS: Animal[] = [{ name: 'lynx', v: [5, 8, 8] }, ...known];
 export const WITH_FOX: Animal[] = [{ name: 'fox', v: [4, 6, 5] }, ...known]
   .map((a) => ({ ...a, icon: ICONS[a.name] }));
 
-export const SETS = { lynx: ANIMALS, fox: WITH_FOX };
+// Lesson 7's text: out of 10 sentences about each animal, how many say it hunts. The rest say it runs.
+export const TEXT_HUNTS: Record<string, number> = { cat: 8, dog: 3 };
+
+export const SETS ={ lynx: ANIMALS, fox: WITH_FOX };
 
 // Straight-line distance using only the first `m` numbers, like Python's math.dist.
 export const dist = (a: number[], b: number[], m: number) =>

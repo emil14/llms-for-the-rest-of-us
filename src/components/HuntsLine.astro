@@ -1,45 +1,51 @@
 ---
-// Lesson 7: the rule reads `aggression` as a spot on the runs ↔ hunts line.
-// Top: each animal's aggression. Bottom: how many of 10 faces say `hunts`. Same spot, straight down.
+// Lesson 7: one aggression scale, read two ways. Above it, each animal at its aggression,
+// with a calm sheep at 0 and a shark at 10 for reference. Below it, the same number
+// read as how many of 10 faces say `hunts`: 0 always runs, 10 always hunts.
 import { SETS } from '../lib/animals';
 interface Props { set?: keyof typeof SETS }
 const animals = SETS[Astro.props.set ?? 'fox'];
 const X = (v: number) => 30 + v * 30;
-const TOP = 62;
-const BOTTOM = 138;
+const AXIS = 74;
 const ticks = Array.from({ length: 11 }, (_, v) => v);
+const marks = [
+  { v: 0, icon: '🐑', text: 'not aggressive at all' },
+  { v: 10, icon: '🦈', text: 'as aggressive as it gets' },
+];
 const ends = [
-  { v: 0, n: 0, text: 'always runs', anchor: 'start', left: X(0) - 6 },
-  { v: 5, n: 5, text: 'half and half', anchor: 'middle', left: X(5) - 26 },
-  { v: 10, n: 10, text: 'always hunts', anchor: 'end', left: X(10) - 46 },
+  { n: 0, text: 'always runs', anchor: 'start', x: X(0) - 6, left: X(0) - 6 },
+  { n: 5, text: 'half and half', anchor: 'middle', x: X(5), left: X(5) - 26 },
+  { n: 10, text: 'always hunts', anchor: 'end', x: X(10) + 6, left: X(10) - 46 },
 ];
 ---
 <figure class="hunts-line">
-  <svg viewBox="0 0 360 226" role="img" aria-label={`Aggression of each animal, read as how many of 10 faces say hunts: ${animals.map((a) => `${a.name} ${a.v[2]}`).join(', ')}`}>
-    <text class="title" x={X(0) - 6} y="18">aggression, from the embedding</text>
-    <line class="axis" x1={X(0)} y1={TOP} x2={X(10)} y2={TOP} />
-    {ticks.map((v) => <line class="axis" x1={X(v)} y1={TOP - 3} x2={X(v)} y2={TOP + 3} />)}
+  <svg viewBox="0 0 360 178" role="img" aria-label={`Aggression from 0 to 10, which is also how many of 10 faces say hunts: ${animals.map((a) => `${a.name} ${a.v[2]}`).join(', ')}`}>
+    <text class="title" x={X(0) - 6} y="14">aggression</text>
+    {marks.map((m) => (
+      <g>
+        <text class="icon ref" x={X(m.v)} y={AXIS - 12} text-anchor="middle">{m.icon}</text>
+        <text class="muted small" x={m.v === 0 ? X(0) - 6 : X(10) + 6} y={AXIS - 34} text-anchor={m.v === 0 ? 'start' : 'end'}>{m.text}</text>
+      </g>
+    ))}
     {animals.map((a) => (
       <g>
-        <line class="drop" x1={X(a.v[2])} y1={TOP} x2={X(a.v[2])} y2={BOTTOM} />
-        <circle class="dot" cx={X(a.v[2])} cy={TOP} r="4" />
-        <circle class="dot" cx={X(a.v[2])} cy={BOTTOM} r="4" />
-        <text class="icon" x={X(a.v[2])} y={TOP - 14} text-anchor="middle">{a.icon}</text>
+        <circle class="dot" cx={X(a.v[2])} cy={AXIS} r="4" />
+        <text class="icon" x={X(a.v[2])} y={AXIS - 12} text-anchor="middle">{a.icon}</text>
       </g>
     ))}
-    <line class="axis" x1={X(0)} y1={BOTTOM} x2={X(10)} y2={BOTTOM} />
+    <line class="axis" x1={X(0)} y1={AXIS} x2={X(10)} y2={AXIS} />
     {ticks.map((v) => (
       <g>
-        <line class="axis" x1={X(v)} y1={BOTTOM - 3} x2={X(v)} y2={BOTTOM + 3} />
-        <text class="muted" x={X(v)} y={BOTTOM + 16} text-anchor="middle">{v}</text>
+        <line class="axis" x1={X(v)} y1={AXIS - 3} x2={X(v)} y2={AXIS + 3} />
+        <text class="muted" x={X(v)} y={AXIS + 17} text-anchor="middle">{v}</text>
       </g>
     ))}
-    <text class="title" x={X(0) - 6} y={BOTTOM + 38}>faces that say <tspan class="mono">hunts</tspan>, out of 10</text>
+    <text class="title" x={X(0) - 6} y={AXIS + 42}>= faces that say <tspan class="mono">hunts</tspan>, out of 10</text>
     {ends.map((e) => (
       <g>
-        <text class="muted" x={e.anchor === 'start' ? X(0) - 6 : e.anchor === 'end' ? X(10) + 6 : X(5)} y={BOTTOM + 62} text-anchor={e.anchor}>{e.text}</text>
+        <text class="muted" x={e.x} y={AXIS + 66} text-anchor={e.anchor}>{e.text}</text>
         {Array.from({ length: 10 }, (_, i) => (
-          <rect class={i < e.n ? 'hunts' : 'runs'} x={e.left + i * 5.4} y={BOTTOM + 70} width="4.6" height="10" rx="1" />
+          <rect class={i < e.n ? 'hunts' : 'runs'} x={e.left + i * 5.4} y={AXIS + 74} width="4.6" height="10" rx="1" />
         ))}
       </g>
     ))}
@@ -50,12 +56,13 @@ const ends = [
   .hunts-line { margin: 1.5rem 0; }
   svg { width: 100%; max-width: 30rem; height: auto; display: block; font: 12px system-ui, sans-serif; }
   .axis { stroke: var(--muted); stroke-width: 1; }
-  .drop { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
   .dot { fill: var(--fg); }
   .icon { font-size: 17px; }
+  .ref { opacity: .55; }
   text { fill: currentColor; }
   .title { font-weight: 600; }
   .muted { fill: var(--muted); }
+  .small { font-size: 10px; }
   .mono { font-family: ui-monospace, monospace; }
   .hunts { fill: var(--ok); }
   .runs { fill: var(--bad); }

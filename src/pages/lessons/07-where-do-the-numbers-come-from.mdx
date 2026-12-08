@@ -12,10 +12,13 @@ import NumberAnswer from '../../components/NumberAnswer.astro';
 import SamplingSolids from '../../components/SamplingSolids.astro';
 import Step from '../../components/Step.astro';
 import { TRAINING_TEXT, countPairs, pairsOf } from '../../lib/bigram';
+import { TEXT_HUNTS } from '../../lib/animals';
 
 export const counts = countPairs(pairsOf(TRAINING_TEXT));
-export const ANIMAL_TEXT = ['The cat hunts.', 'The cat hunts.', 'The dog runs.', 'The dog runs.'];
-export const animalCounts = countPairs(pairsOf(ANIMAL_TEXT));
+export const textLines = Object.entries(TEXT_HUNTS).flatMap(([animal, hunts]) => [
+  `The ${animal} hunts.  × ${hunts}`,
+  `The ${animal} runs.   × ${10 - hunts}`,
+]);
 
 First, a reminder. In lesson 5, the program got these from the text it read:
 
@@ -56,13 +59,17 @@ Which die did `die_for("lynx")` return?
 
 ## A fox
 
-Now the program reads a different text, about what animals do:
+Now the program reads a different text, about what animals do. It has 20 sentences; here they are grouped:
 
-<pre>{ANIMAL_TEXT.join('\n')}</pre>
+<pre>{textLines.join('\n')}</pre>
 
-<SamplingSolids counts={animalCounts} words={['cat', 'dog']} />
+A real LLM reads billions of words from books, sites and forums. These 20 sentences stand in for them: smaller, but the idea is the same.
 
-Then it meets `fox`, a word it never read. We write down its numbers, like we did for `lynx`: `fox = [4, 6, 5]`. The orange diamond is `fox`.
+The program counts the text, like in lesson 4, and gets a die with 10 faces for each animal:
+
+<DieFromEmbedding source="text" />
+
+Then it meets `fox`, a word the text never had. We write down its numbers, like we did for `lynx`: `fox = [4, 6, 5]`. The orange diamond is the fox.
 
 <Neighbors dims={3} distances set="fox" />
 
@@ -71,7 +78,7 @@ Which animal does `closest("fox")` find?
 <Choice
   options={["cat", "dog", "cat and dog are a tie"]}
   answer="cat and dog are a tie"
-  why="Both are `1.7` away. The fox is right between them. But borrowing copies one whole die: a fox that always hunts or a fox that always runs."
+  why="Both are `1.7` away; the fox is right between them. Borrowing has to copy one die whole: the cat's or the dog's."
   hint="Compare the two smallest numbers in the last column."
 />
 
@@ -81,11 +88,11 @@ Which animal does `closest("fox")` find?
 
 ## Build the die from the numbers
 
-Instead of borrowing, the program can build a die from the word's own numbers.
+Borrowing copies another animal's die. Instead, the program can make a new die just for the fox, from the fox's own numbers. For that, it needs a rule that turns numbers into a die.
 
-Our dice have two kinds of faces, `hunts` and `runs`. Put every such die on one line. At one end, all faces say `runs`: the animal always runs. At the other end, all say `hunts`. In between, a mix. Give every die 10 faces, and a spot on the line is one number from 0 to 10: how many faces say `hunts`.
+Every die here has 10 faces, each `hunts` or `runs`. So a die is one number from 0 to 10: how many faces say `hunts`. 0 is an animal that always runs, 10 one that always hunts.
 
-So the program needs one number per animal: where it sits on that line. Our embeddings already have a number that goes the same way, `aggression`. The more aggressive the animal, the more often it hunts. We read `aggression` straight as the spot on the line:
+Which of the fox's three numbers says how often it hunts? `aggression`: the more aggressive the animal, the more often it hunts. So the rule reads `aggression` as the number of `hunts` faces:
 
 <HuntsLine />
 
@@ -97,13 +104,13 @@ def die_for(word):
     return ["hunts"] * aggression + ["runs"] * (10 - aggression)
 ```
 
-<DieFromEmbedding set="fox" />
+<DieFromEmbedding />
 
 How many faces of the 🦊 `fox` die say `hunts`?
 
 <NumberAnswer
   answer={5}
-  why="`aggression` is 5: 5 faces `hunts`, 5 faces `runs`. The `cat` die has 6, the `dog` die has 4, and the fox lands between them. No search, no tie."
+  why="`aggression` is 5: 5 faces `hunts`, 5 faces `runs`. The fox gets its own die, between the cat's and the dog's. No search, no tie."
   hint="Find the `fox` row in the table and count the H faces."
 />
 
@@ -111,23 +118,22 @@ How many faces of the 🦊 `fox` die say `hunts`?
 
 <Step>
 
-## How often is it wrong?
+## Check against the text
 
-Back to the text. It's the program's only source of right answers, like in lesson 3: the word after `cat` is the right answer, and in this text it's always `hunts`. You know cats sometimes run, but the program doesn't: the text never says so. Counted from the text, the `cat` die is a coin with `hunts` on both sides:
+The rule builds a die for every animal, not just the fox. Here's the 🐱 `cat` die counted in the text, and the one the rule builds:
 
-<SamplingSolids counts={animalCounts} words={['cat']} />
+<DieFromEmbedding source="text" only="cat" />
 
-Our rule builds a different die for 🐱 `cat`. Use it to guess the word after `cat`: roll it 100 times.
+<DieFromEmbedding only="cat" />
 
-<DieFromEmbedding set="fox" only="cat" answer="hunts" />
+They're close, but not the same. We picked `aggression = 6` for the cat by eye.
 
-Out of 100 guesses, about how many are wrong?
+What `aggression` would make the rule build the same `cat` die as the text?
 
-<Choice
-  options={["none", "about 40", "all 100"]}
-  answer="about 40"
-  why="4 of the 10 faces say `runs`, so about 4 rolls in 10 are wrong. The coin counted from the text is never wrong here. The rule isn't the problem: we picked `aggression = 6` from what we know about cats, not from the text."
-  hint="Click Roll 100 times and read the row marked ✗ wrong."
+<NumberAnswer
+  answer={8}
+  why="With `aggression = 8`, the rule builds 8 `hunts` faces and 2 `runs` faces, the same die the program counted in the text."
+  hint="Count the H faces on the `cat` die counted in the text."
 />
 
 </Step>
@@ -141,6 +147,6 @@ Out of 100 guesses, about how many are wrong?
 - We wrote the rule ourselves, like `t > X` in lesson 1. Every animal goes through the same rule, each with its own numbers.
 - Close numbers build similar dice: the fox landed between the cat and the dog. That's what borrowing did, with no search and no tie.
 - In an LLM, the rule is far longer and has many numbers of its own besides the embeddings. People write the rule; training finds the numbers.
-- Our `aggression` came from our heads, so the `cat` die guesses wrong about 4 times in 10. Picking the numbers from the text, so the guesses go wrong less often, is the next lesson.
+- We picked `aggression` by eye, so the rule's dice don't quite match the text. Picking the numbers from the text is the next lesson.
 
 </Step>

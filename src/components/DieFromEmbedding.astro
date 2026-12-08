@@ -1,45 +1,52 @@
 ---
-// Lesson 7: the die is built from the word's embedding.
-// `aggression` faces of 10 say `hunts`, the rest say `runs`.
-// A table shows every animal's embedding and the 10 faces the rule built. The picked animal's
-// die is a 3D ten-sided die you can turn and roll, once or 100 times.
-// With `answer`, the tally also marks each roll right or wrong against that word from the text.
-import { SETS } from '../lib/animals';
-interface Props { set?: keyof typeof SETS; only?: string; answer?: 'hunts' | 'runs' }
-const { set = 'fox', only, answer } = Astro.props;
+// Lesson 7: 10-face dice of `hunts` and `runs`, for each animal.
+// source="text": the die counted in the text (`dice[word]`), for the animals the text mentions.
+// source="rule": the die built from the embedding (`die_for(word)`): `aggression` faces say `hunts`.
+// A table shows where each die comes from and its 10 faces. Clicking a row puts that die
+// into a 3D ten-sided die you can turn and roll, once or 100 times.
+import { SETS, TEXT_HUNTS } from '../lib/animals';
+interface Props { set?: keyof typeof SETS; only?: string; source?: 'rule' | 'text' }
+const { set = 'fox', only, source = 'rule' } = Astro.props;
+const fromText = source === 'text';
 const animals = SETS[set]
-  .map((a, i) => ({ ...a, isNew: i === 0 }))
-  .filter((a) => !only || a.name === only);
-const facesOf = (v: number[]) => Array.from({ length: 10 }, (_, i) => (i < v[2] ? 'hunts' : 'runs'));
+  .map((a, i) => ({ ...a, isNew: i === 0, hunts: fromText ? TEXT_HUNTS[a.name] : a.v[2] }))
+  .filter((a) => a.hunts !== undefined && (!only || a.name === only));
+const facesOf = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunts' : 'runs'));
 const first = animals[0];
 const named = (a: { name: string; icon?: string }) => `${a.icon ?? ''} ${a.name}`.trim();
-const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
+const call = (name: string) => (fromText ? `dice["${name}"]` : `die_for("${name}")`);
 ---
-<div class="die-from-embedding" data-answer={answer} data-animals={JSON.stringify(animals.map((a) => ({ name: a.name, label: named(a), faces: facesOf(a.v) })))}>
+<div class="die-from-embedding" data-animals={JSON.stringify(animals.map((a) => ({ name: a.name, label: named(a), call: call(a.name), faces: facesOf(a.hunts) })))}>
   <table>
-    <tr><th>animal</th><th>embedding: size, speed, <b>aggression</b></th><th>die: 10 faces</th></tr>
+    <tr>
+      <th>animal</th>
+      {fromText ? <th>counted in the text</th> : <th>embedding: size, speed, <b>aggression</b></th>}
+      <th>die: 10 faces</th>
+    </tr>
     {animals.map((a) => (
-      <tr class:list={{ picked: a === first }} data-name={a.name}>
+      <tr class:list={{ picked: a === first, pickable: animals.length > 1 }} data-name={a.name}>
         <td>
           {animals.length > 1
-            ? <button type="button" aria-pressed={a === first ? 'true' : 'false'}>{named(a)}{a.isNew && ' (new)'}</button>
+            ? <button type="button" aria-pressed={a === first ? 'true' : 'false'}>{named(a)}{a.isNew && !fromText && ' (new)'}</button>
             : <span>{named(a)}</span>}
         </td>
-        <td><code>[{a.v[0]}, {a.v[1]}, <b>{a.v[2]}</b>]</code></td>
+        {fromText
+          ? <td><code>hunts</code> ×{a.hunts}, <code>runs</code> ×{10 - a.hunts}</td>
+          : <td><code>[{a.v[0]}, {a.v[1]}, <b>{a.v[2]}</b>]</code></td>}
         <td>
-          <div class="strip" role="img" aria-label={`${a.v[2]} faces say hunts, ${10 - a.v[2]} say runs`}>
-            {facesOf(a.v).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}
+          <div class="strip" role="img" aria-label={`${a.hunts} faces say hunts, ${10 - a.hunts} say runs`}>
+            {facesOf(a.hunts).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}
           </div>
-          <small>{a.v[2]} × <code>hunts</code>, {10 - a.v[2]} × <code>runs</code></small>
+          <small>{a.hunts} × <code>hunts</code>, {10 - a.hunts} × <code>runs</code></small>
         </td>
       </tr>
     ))}
   </table>
-  {animals.length > 1 && <p class="hint">Click an animal to put its die below. H = <code>hunts</code>, R = <code>runs</code>.</p>}
+  <p class="hint">{animals.length > 1 && 'Click a row to put that die below. '}H = <code>hunts</code>, R = <code>runs</code>.</p>
   <div class="roll">
     <svg viewBox="0 0 120 120" role="img" tabindex="0" aria-label="Ten-sided die. Drag to turn it; arrow keys work too."></svg>
     <div>
-      <p class="which"><code>die_for("{first.name}")</code> <span data-label>{named(first)}</span></p>
+      <p class="which"><code>{call(first.name)}</code> <span data-label>{named(first)}</span></p>
       <button type="button" class="widget-button" data-roll="1">Roll the die</button>
       <button type="button" class="widget-button" data-roll="100">Roll 100 times</button>
       <output aria-live="polite">Result · —</output>
@@ -47,12 +54,11 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
   </div>
   <p class="hint">Drag the die to turn it.</p>
   <div class="tally" hidden>
-    {answer && <p>Right answer from the text: <code>{answer}</code></p>}
     {['hunts', 'runs'].map((word) => (
       <div class="tally-row">
         <code>{word}</code>
         <span class="track"><span class:list={['bar', word]} data-bar={word}></span></span>
-        <span><b data-count={word}>0</b>{answer && ` ${mark(word)} ${word === answer ? 'right' : 'wrong'}`}</span>
+        <b data-count={word}>0</b>
       </div>
     ))}
     <p class="total" data-total></p>
@@ -63,7 +69,9 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
   .die-from-embedding { margin: 1.5rem 0; }
   table { width: 100%; margin: 0; font-size: .95rem; }
   td { vertical-align: middle; padding-right: .75rem; }
-  tr.picked td { background: color-mix(in srgb, var(--ok) 8%, transparent); }
+  tr.pickable { cursor: pointer; }
+  tr.pickable:hover td { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+  tr.picked td, tr.picked:hover td { background: color-mix(in srgb, var(--ok) 8%, transparent); }
   td button {
     font: inherit; color: inherit; background: var(--code); cursor: pointer; white-space: nowrap;
     border: 1px solid var(--line); border-radius: 6px; padding: .15rem .55rem;
@@ -91,7 +99,7 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
   output { display: block; color: var(--muted); font-size: .85rem; margin-top: .35rem; }
   .tally { margin-top: .75rem; font-variant-numeric: tabular-nums; }
   .tally p { margin: .25rem 0; }
-  .tally-row { display: grid; grid-template-columns: 3.5rem 1fr 7rem; gap: .5rem; align-items: center; margin: .2rem 0; }
+  .tally-row { display: grid; grid-template-columns: 3.5rem 1fr 2.5rem; gap: .5rem; align-items: center; margin: .2rem 0; }
   .track { height: .7rem; background: var(--code); border-radius: .35rem; overflow: hidden; }
   .bar { display: block; height: 100%; width: 0; }
   .bar.hunts { background: var(--ok); }
@@ -137,8 +145,7 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
     `color-mix(in srgb, var(${word === 'hunts' ? '--ok' : '--bad'}) ${Math.round(20 + 45 * light)}%, var(--bg))`;
 
   document.querySelectorAll<HTMLElement>('.die-from-embedding').forEach((root) => {
-    const animals: { name: string; label: string; faces: string[] }[] = JSON.parse(root.dataset.animals!);
-    const answer = root.dataset.answer;
+    const animals: { name: string; label: string; call: string; faces: string[] }[] = JSON.parse(root.dataset.animals!);
     const svg = root.querySelector<SVGSVGElement>('.roll svg')!;
     const which = root.querySelector('.which code')!;
     const whichLabel = root.querySelector('[data-label]')!;
@@ -149,7 +156,7 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
     let picked = animals[0];
     let rolling = false;
     let yaw = 0.35;
-    let pitch = 0.4;
+    let pitch = 0.05;
     let landed = -1;
 
     const draw = () => {
@@ -179,10 +186,7 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
         root.querySelector(`[data-count="${word}"]`)!.textContent = String(counts[word]);
         root.querySelector<HTMLElement>(`[data-bar="${word}"]`)!.style.width = `${total ? (100 * counts[word]) / total : 0}%`;
       }
-      const wrong = answer === 'hunts' ? counts.runs : counts.hunts;
-      root.querySelector('[data-total]')!.textContent = answer
-        ? `Wrong guesses: ${wrong} of ${total} rolls.`
-        : `${total} roll${total === 1 ? '' : 's'}.`;
+      root.querySelector('[data-total]')!.textContent = `${total} roll${total === 1 ? '' : 's'}.`;
     };
     const reset = () => {
       counts.hunts = 0;
@@ -194,13 +198,12 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
       draw();
     };
 
-    root.querySelectorAll<HTMLButtonElement>('td button').forEach((button) => button.addEventListener('click', () => {
+    root.querySelectorAll<HTMLElement>('tr.pickable').forEach((row) => row.addEventListener('click', () => {
       if (rolling) return;
-      const row = button.closest('tr')!;
       picked = animals.find((a) => a.name === row.dataset.name)!;
       root.querySelectorAll('tr').forEach((r) => r.classList.toggle('picked', r === row));
-      root.querySelectorAll('td button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-      which.textContent = `die_for("${picked.name}")`;
+      root.querySelectorAll('td button').forEach((b) => b.setAttribute('aria-pressed', String(b.closest('tr') === row)));
+      which.textContent = picked.call;
       whichLabel.textContent = picked.label;
       reset();
     }));
@@ -262,8 +265,7 @@ const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
         light(index);
         showTally();
         const face = picked.faces[index];
-        const verdict = answer ? (face === answer ? ' ✓' : ' ✗') : '';
-        output.textContent = count === 1 ? `Result · ${face}${verdict}` : `Rolled ${count} times. Last roll: ${face}${verdict}.`;
+        output.textContent = count === 1 ? `Result · ${face}` : `Rolled ${count} times. Last roll: ${face}.`;
       } finally {
         rolling = false;
         buttons.forEach((b) => b.removeAttribute('aria-disabled'));
