@@ -39,7 +39,8 @@ const { dims, distances = false, set = 'lynx' } = Astro.props;
   import { bindOrbit, clampPitch } from '../lib/orbit';
 
   type A = Animal & { isNew?: boolean };
-  type Lab = { x: number; y: number; text: string; bold: boolean };
+  const named = (a: A) => (a.icon ? `${a.icon} ` : '') + a.name;
+  type Lab ={ x: number; y: number; text: string; bold: boolean };
   type Rect = [number, number, number, number];
   type Cand = [number, number, 'start' | 'middle' | 'end'];
   const hit = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -74,7 +75,7 @@ const { dims, distances = false, set = 'lynx' } = Astro.props;
       ? `<path class="new" d="M${x} ${y - r - 5} L${x + r + 5} ${y} L${x} ${y + r + 5} L${x - r - 5} ${y} Z"/>`
       : `<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`;
   const labels = (pts: { a: A; x: number; y: number }[]) =>
-    pts.map((p) => ({ x: p.x, y: p.y, text: p.a.name, bold: !!p.a.isNew }));
+    pts.map((p) => ({ x: p.x, y: p.y, text: named(p.a), bold: !!p.a.isNew }));
 
   const AROUND: Cand[] = [
     [12, 4, 'start'], [-12, 4, 'end'], [0, -14, 'middle'], [0, 22, 'middle'],
@@ -176,12 +177,12 @@ const { dims, distances = false, set = 'lynx' } = Astro.props;
     const nums = (v: number[]) => `[${v.slice(0, m).join(', ')}]`;
     root.querySelector('table')!.innerHTML =
       `<tr><th>animal</th><th>${FEATURES.slice(0, m).join(', ')}</th>${showDist ? `<th>dist to ${TARGET.name}</th>` : ''}</tr>` +
-      `<tr class="target"><td>${TARGET.name} (new)</td><td>${nums(TARGET.v)}</td>${showDist ? '<td></td>' : ''}</tr>` +
+      `<tr class="target"><td>${named(TARGET)} (new)</td><td>${nums(TARGET.v)}</td>${showDist ? '<td></td>' : ''}</tr>` +
       others
         .map((a) => {
           const d = dist(TARGET.v, a.v, m);
           const cell = showDist ? `<td><span class="bar" style="width:${Math.round((d / max) * 80)}px"></span>${d.toFixed(1)}</td>` : '';
-          return `<tr><td>${a.name}</td><td>${nums(a.v)}</td>${cell}</tr>`;
+          return `<tr><td>${named(a)}</td><td>${nums(a.v)}</td>${cell}</tr>`;
         })
         .join('');
   });

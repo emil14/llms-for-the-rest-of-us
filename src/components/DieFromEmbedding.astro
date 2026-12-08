@@ -1,25 +1,29 @@
 ---
 // Lesson 7: the die is built from the word's embedding.
 // `aggression` faces of 10 say `hunts`, the rest say `runs`.
-// A table shows every animal's embedding and the 10 faces the rule built; the picked animal's die can be rolled.
+// A table shows every animal's embedding and the 10 faces the rule built. The picked animal's
+// die is a 3D ten-sided die you can turn and roll, once or 100 times.
+// With `answer`, the tally also marks each roll right or wrong against that word from the text.
 import { SETS } from '../lib/animals';
-interface Props { set?: keyof typeof SETS; only?: string }
-const { set = 'fox', only } = Astro.props;
+interface Props { set?: keyof typeof SETS; only?: string; answer?: 'hunts' | 'runs' }
+const { set = 'fox', only, answer } = Astro.props;
 const animals = SETS[set]
   .map((a, i) => ({ ...a, isNew: i === 0 }))
   .filter((a) => !only || a.name === only);
 const facesOf = (v: number[]) => Array.from({ length: 10 }, (_, i) => (i < v[2] ? 'hunts' : 'runs'));
 const first = animals[0];
+const named = (a: { name: string; icon?: string }) => `${a.icon ?? ''} ${a.name}`.trim();
+const mark = (word: string) => (!answer ? '' : word === answer ? '✓' : '✗');
 ---
-<div class="die-from-embedding" data-animals={JSON.stringify(animals.map((a) => ({ name: a.name, faces: facesOf(a.v) })))}>
+<div class="die-from-embedding" data-answer={answer} data-animals={JSON.stringify(animals.map((a) => ({ name: a.name, label: named(a), faces: facesOf(a.v) })))}>
   <table>
-    <tr><th>animal</th><th>size, speed, <b>aggression</b></th><th>die: 10 faces</th></tr>
+    <tr><th>animal</th><th>embedding: size, speed, <b>aggression</b></th><th>die: 10 faces</th></tr>
     {animals.map((a) => (
       <tr class:list={{ picked: a === first }} data-name={a.name}>
         <td>
           {animals.length > 1
-            ? <button type="button" aria-pressed={a === first ? 'true' : 'false'}>{a.name}{a.isNew && ' (new)'}</button>
-            : <span>{a.name}</span>}
+            ? <button type="button" aria-pressed={a === first ? 'true' : 'false'}>{named(a)}{a.isNew && ' (new)'}</button>
+            : <span>{named(a)}</span>}
         </td>
         <td><code>[{a.v[0]}, {a.v[1]}, <b>{a.v[2]}</b>]</code></td>
         <td>
@@ -33,21 +37,25 @@ const first = animals[0];
   </table>
   {animals.length > 1 && <p class="hint">Click an animal to put its die below. H = <code>hunts</code>, R = <code>runs</code>.</p>}
   <div class="roll">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g class="d10">
-        <polygon class="side" points="50,4 6,44 10,64 24,54" />
-        <polygon class="side" points="50,4 94,44 90,64 76,54" />
-        <polygon class="side low" points="50,97 10,64 24,54 50,68" />
-        <polygon class="side low" points="50,97 90,64 76,54 50,68" />
-        <polygon class="front" points="50,4 24,54 50,68 76,54" />
-        <text x="50" y="52" text-anchor="middle">?</text>
-      </g>
-    </svg>
+    <svg viewBox="0 0 120 120" role="img" tabindex="0" aria-label="Ten-sided die. Drag to turn it; arrow keys work too."></svg>
     <div>
-      <p class="which"><code>die_for("{first.name}")</code></p>
-      <button type="button" class="widget-button" data-roll>Roll the die</button>
+      <p class="which"><code>die_for("{first.name}")</code> <span data-label>{named(first)}</span></p>
+      <button type="button" class="widget-button" data-roll="1">Roll the die</button>
+      <button type="button" class="widget-button" data-roll="100">Roll 100 times</button>
       <output aria-live="polite">Result · —</output>
     </div>
+  </div>
+  <p class="hint">Drag the die to turn it.</p>
+  <div class="tally" hidden>
+    {answer && <p>Right answer from the text: <code>{answer}</code></p>}
+    {['hunts', 'runs'].map((word) => (
+      <div class="tally-row">
+        <code>{word}</code>
+        <span class="track"><span class:list={['bar', word]} data-bar={word}></span></span>
+        <span><b data-count={word}>0</b>{answer && ` ${mark(word)} ${word === answer ? 'right' : 'wrong'}`}</span>
+      </div>
+    ))}
+    <p class="total" data-total></p>
   </div>
 </div>
 
@@ -57,15 +65,14 @@ const first = animals[0];
   td { vertical-align: middle; padding-right: .75rem; }
   tr.picked td { background: color-mix(in srgb, var(--ok) 8%, transparent); }
   td button {
-    font: inherit; color: inherit; background: var(--code); cursor: pointer;
+    font: inherit; color: inherit; background: var(--code); cursor: pointer; white-space: nowrap;
     border: 1px solid var(--line); border-radius: 6px; padding: .15rem .55rem;
   }
   td button[aria-pressed="true"] { border-color: var(--ok); font-weight: 700; }
   .strip { display: grid; grid-template-columns: repeat(10, 1.35rem); gap: 2px; }
   .strip span {
     text-align: center; font: 700 .7rem/1.35rem ui-monospace, monospace; border-radius: 3px;
-    border: 1px solid; transition: outline-color .1s;
-    outline: 2px solid transparent; outline-offset: 1px;
+    border: 1px solid; outline: 2px solid transparent; outline-offset: 1px;
   }
   .strip .hunts { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
   .strip .runs { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
@@ -73,44 +80,118 @@ const first = animals[0];
   small { color: var(--muted); }
   .hint { color: var(--muted); font-size: .85rem; margin: .4rem 0 0; }
   .roll { display: flex; align-items: center; gap: 1rem; margin-top: .75rem; }
-  .roll svg { width: 6.5rem; flex: none; overflow: visible; }
-  .d10 { transform-origin: 50px 50px; }
-  .d10 polygon { stroke: var(--fg); stroke-width: 1.2; stroke-linejoin: round; }
-  .d10 .side { fill: color-mix(in srgb, var(--fg) 10%, var(--bg)); }
-  .d10 .low { fill: color-mix(in srgb, var(--fg) 18%, var(--bg)); }
-  .d10 .front { fill: var(--code); }
-  .d10.hunts .front { fill: color-mix(in srgb, var(--ok) 30%, var(--bg)); }
-  .d10.runs .front { fill: color-mix(in srgb, var(--bad) 30%, var(--bg)); }
-  .d10 text { font: 700 9px ui-monospace, monospace; fill: var(--fg); }
-  .d10.spin { animation: spin .7s ease-in-out; }
-  @keyframes spin {
-    0% { transform: rotate(0) translateY(0); }
-    40% { transform: rotate(200deg) translateY(-8px); }
-    100% { transform: rotate(360deg) translateY(0); }
-  }
-  .which { margin: 0 0 .4rem; }
+  .roll svg { width: 8.5rem; flex: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
+  .roll svg:active { cursor: grabbing; }
+  .roll svg:focus-visible { box-shadow: 0 0 0 2px var(--line); border-radius: 6px; }
+  .roll svg :global(polygon) { stroke: var(--fg); stroke-width: .8; stroke-linejoin: round; }
+  .roll svg :global(polygon.landed) { stroke-width: 2.2; }
+  .roll svg :global(text) { font: 700 7px ui-monospace, monospace; fill: var(--fg); pointer-events: none; }
+  .which { margin: 0; }
+  .roll button { margin: .5rem .4rem 0 0; }
   output { display: block; color: var(--muted); font-size: .85rem; margin-top: .35rem; }
-  .roll button { margin: 0; }
+  .tally { margin-top: .75rem; font-variant-numeric: tabular-nums; }
+  .tally p { margin: .25rem 0; }
+  .tally-row { display: grid; grid-template-columns: 3.5rem 1fr 7rem; gap: .5rem; align-items: center; margin: .2rem 0; }
+  .track { height: .7rem; background: var(--code); border-radius: .35rem; overflow: hidden; }
+  .bar { display: block; height: 100%; width: 0; }
+  .bar.hunts { background: var(--ok); }
+  .bar.runs { background: var(--bad); }
+  .total { color: var(--muted); }
 </style>
 
 <script>
+  import { bindOrbit, clampPitch } from '../lib/orbit';
+
+  // A ten-sided die: 10 kite faces, 5 around the top point and 5 around the bottom one.
+  // Top faces come first, so `hunts` faces sit on top and `runs` faces below.
+  type V = [number, number, number];
+  const c = Math.cos(Math.PI / 5);
+  const ring = 0.1;
+  const tip = (ring * (1 + c)) / (1 - c); // keeps every kite flat
+  const up = (k: number): V => [Math.cos((2 * Math.PI * k) / 5), ring, Math.sin((2 * Math.PI * k) / 5)];
+  const lo = (k: number): V => [Math.cos((2 * Math.PI * k) / 5 + Math.PI / 5), -ring, Math.sin((2 * Math.PI * k) / 5 + Math.PI / 5)];
+  const kites: V[][] = [];
+  for (let k = 0; k < 5; k++) kites.push([[0, tip, 0], up(k), lo(k), up(k + 1)]);
+  for (let k = 0; k < 5; k++) kites.push([[0, -tip, 0], lo(k), up(k + 1), lo(k + 1)]);
+  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const centers = kites.map((k) => k.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4, s[2] + p[2] / 4] as V, [0, 0, 0] as V));
+  const normals = kites.map((k, i) => {
+    let n = cross(sub(k[1], k[0]), sub(k[3], k[0]));
+    if (n[0] * centers[i][0] + n[1] * centers[i][1] + n[2] * centers[i][2] < 0) n = [-n[0], -n[1], -n[2]];
+    const len = Math.hypot(...n);
+    return n.map((x) => x / len) as V;
+  });
+  // The turn that points face i straight at the viewer.
+  const facing = (i: number) => {
+    const [nx, ny, nz] = normals[i];
+    return { yaw: Math.atan2(-nx, nz), pitch: Math.atan2(ny, Math.hypot(nx, nz)) };
+  };
+  const rotate = ([x, y, z]: V, yaw: number, pitch: number): V => {
+    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw);
+    const z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    return [x1, y * Math.cos(pitch) - z1 * Math.sin(pitch), y * Math.sin(pitch) + z1 * Math.cos(pitch)];
+  };
+  const S = 46;
+  const fillOf = (word: string, light: number) =>
+    `color-mix(in srgb, var(${word === 'hunts' ? '--ok' : '--bad'}) ${Math.round(20 + 45 * light)}%, var(--bg))`;
+
   document.querySelectorAll<HTMLElement>('.die-from-embedding').forEach((root) => {
-    const animals: { name: string; faces: string[] }[] = JSON.parse(root.dataset.animals!);
-    const d10 = root.querySelector<SVGGElement>('.d10')!;
-    const label = root.querySelector<SVGTextElement>('.d10 text')!;
+    const animals: { name: string; label: string; faces: string[] }[] = JSON.parse(root.dataset.animals!);
+    const answer = root.dataset.answer;
+    const svg = root.querySelector<SVGSVGElement>('.roll svg')!;
     const which = root.querySelector('.which code')!;
+    const whichLabel = root.querySelector('[data-label]')!;
     const output = root.querySelector('output')!;
-    const rollButton = root.querySelector<HTMLButtonElement>('[data-roll]')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-roll]')];
+    const tally = root.querySelector<HTMLElement>('.tally')!;
+    const counts = { hunts: 0, runs: 0 };
     let picked = animals[0];
     let rolling = false;
+    let yaw = 0.35;
+    let pitch = 0.4;
+    let landed = -1;
 
-    const tiles = () => [...root.querySelectorAll<HTMLElement>(`tr[data-name="${picked.name}"] .strip span`)];
-    const clear = () => root.querySelectorAll('.strip span.lit').forEach((t) => t.classList.remove('lit'));
+    const draw = () => {
+      const shown = kites
+        .map((k, i) => ({ i, pts: k.map((p) => rotate(p, yaw, pitch)), n: rotate(normals[i], yaw, pitch), c: rotate(centers[i], yaw, pitch) }))
+        .filter((f) => f.n[2] > 0.02)
+        .sort((a, b) => a.c[2] - b.c[2]);
+      svg.innerHTML = shown.map((f) => {
+        const word = picked.faces[f.i];
+        const pts = f.pts.map(([x, y]) => `${60 + x * S},${60 - y * S}`).join(' ');
+        const label = f.n[2] > 0.45
+          ? `<text x="${60 + f.c[0] * S}" y="${62 - f.c[1] * S}" text-anchor="middle" opacity="${Math.min(1, (f.n[2] - 0.45) * 3)}">${word}</text>`
+          : '';
+        return `<polygon points="${pts}" fill="${fillOf(word, f.n[2])}" class="${f.i === landed ? 'landed' : ''}"/>${label}`;
+      }).join('');
+    };
+
+    const strip = () => [...root.querySelectorAll<HTMLElement>(`tr[data-name="${picked.name}"] .strip span`)];
+    const light = (index: number) => {
+      root.querySelectorAll('.strip span.lit').forEach((t) => t.classList.remove('lit'));
+      if (index >= 0) strip()[index].classList.add('lit');
+    };
+    const showTally = () => {
+      const total = counts.hunts + counts.runs;
+      tally.hidden = total === 0;
+      for (const word of ['hunts', 'runs'] as const) {
+        root.querySelector(`[data-count="${word}"]`)!.textContent = String(counts[word]);
+        root.querySelector<HTMLElement>(`[data-bar="${word}"]`)!.style.width = `${total ? (100 * counts[word]) / total : 0}%`;
+      }
+      const wrong = answer === 'hunts' ? counts.runs : counts.hunts;
+      root.querySelector('[data-total]')!.textContent = answer
+        ? `Wrong guesses: ${wrong} of ${total} rolls.`
+        : `${total} roll${total === 1 ? '' : 's'}.`;
+    };
     const reset = () => {
-      clear();
-      d10.classList.remove('hunts', 'runs');
-      label.textContent = '?';
+      counts.hunts = 0;
+      counts.runs = 0;
+      landed = -1;
+      light(-1);
+      showTally();
       output.textContent = 'Result · —';
+      draw();
     };
 
     root.querySelectorAll<HTMLButtonElement>('td button').forEach((button) => button.addEventListener('click', () => {
@@ -120,30 +201,75 @@ const first = animals[0];
       root.querySelectorAll('tr').forEach((r) => r.classList.toggle('picked', r === row));
       root.querySelectorAll('td button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
       which.textContent = `die_for("${picked.name}")`;
+      whichLabel.textContent = picked.label;
       reset();
     }));
 
-    rollButton.addEventListener('click', async () => {
-      if (rolling) return;
-      rolling = true;
-      reset();
-      const index = Math.floor(Math.random() * 10);
-      const face = picked.faces[index];
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        d10.classList.add('spin');
-        for (let i = 0; i < 9; i++) {
-          clear();
-          tiles()[Math.floor(Math.random() * 10)].classList.add('lit');
-          await new Promise((r) => setTimeout(r, 75));
-        }
-        d10.classList.remove('spin');
-      }
-      clear();
-      tiles()[index].classList.add('lit');
-      d10.classList.add(face);
-      label.textContent = face;
-      output.textContent = `Result · ${face} (face ${index + 1} of 10)`;
-      rolling = false;
+    const stopDragging = bindOrbit(svg, (dy, dp) => {
+      yaw += dy;
+      pitch = clampPitch(pitch + dp);
+      draw();
+    }, () => !rolling);
+
+    const spin = (to: { yaw: number; pitch: number }) => new Promise<void>((done) => {
+      const from = { yaw, pitch };
+      const turns = 2 * Math.PI;
+      const endYaw = to.yaw + turns * (2 + Math.ceil((from.yaw - to.yaw) / turns));
+      const endPitch = to.pitch + turns;
+      const start = performance.now();
+      const frame = (now: number) => {
+        const t = Math.min(1, (now - start) / 900);
+        const e = 1 - (1 - t) ** 3;
+        yaw = from.yaw + (endYaw - from.yaw) * e;
+        pitch = from.pitch + (endPitch - from.pitch) * e;
+        draw();
+        if (t < 1) requestAnimationFrame(frame);
+        else done();
+      };
+      requestAnimationFrame(frame);
     });
+
+    buttons.forEach((button) => button.addEventListener('click', async () => {
+      if (rolling) return;
+      stopDragging();
+      rolling = true;
+      buttons.forEach((b) => b.setAttribute('aria-disabled', 'true'));
+      const count = Number(button.dataset.roll);
+      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        let index = 0;
+        landed = -1;
+        if (count === 1) {
+          index = Math.floor(Math.random() * 10);
+          if (animate) await spin(facing(index));
+          counts[picked.faces[index] as 'hunts' | 'runs']++;
+        } else {
+          for (let done = 0; done < count;) {
+            const batch = Array.from({ length: Math.min(animate ? 10 : count, count - done) }, () => Math.floor(Math.random() * 10));
+            batch.forEach((i) => counts[picked.faces[i] as 'hunts' | 'runs']++);
+            index = batch.at(-1)!;
+            done += batch.length;
+            showTally();
+            if (done < count) {
+              output.textContent = `Rolling… ${done} of ${count}`;
+              await new Promise((r) => setTimeout(r, 60));
+            }
+          }
+        }
+        ({ yaw, pitch } = facing(index));
+        landed = index;
+        draw();
+        light(index);
+        showTally();
+        const face = picked.faces[index];
+        const verdict = answer ? (face === answer ? ' ✓' : ' ✗') : '';
+        output.textContent = count === 1 ? `Result · ${face}${verdict}` : `Rolled ${count} times. Last roll: ${face}${verdict}.`;
+      } finally {
+        rolling = false;
+        buttons.forEach((b) => b.removeAttribute('aria-disabled'));
+      }
+    }));
+
+    draw();
   });
 </script>

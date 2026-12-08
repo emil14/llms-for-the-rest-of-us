@@ -6,6 +6,7 @@ published: 2026-12-04
 ---
 import Choice from '../../components/Choice.astro';
 import DieFromEmbedding from '../../components/DieFromEmbedding.astro';
+import HuntsLine from '../../components/HuntsLine.astro';
 import Neighbors from '../../components/Neighbors.astro';
 import NumberAnswer from '../../components/NumberAnswer.astro';
 import SamplingSolids from '../../components/SamplingSolids.astro';
@@ -80,21 +81,25 @@ Which animal does `closest("fox")` find?
 
 ## Build the die from the numbers
 
-Instead of borrowing, the program can build a die from the word's own numbers. We write a rule for it, like `t > X` in lesson 1:
+Instead of borrowing, the program can build a die from the word's own numbers.
+
+Our dice have two kinds of faces, `hunts` and `runs`. Put every such die on one line. At one end, all faces say `runs`: the animal always runs. At the other end, all say `hunts`. In between, a mix. Give every die 10 faces, and a spot on the line is one number from 0 to 10: how many faces say `hunts`.
+
+So the program needs one number per animal: where it sits on that line. Our embeddings already have a number that goes the same way, `aggression`. The more aggressive the animal, the more often it hunts. We read `aggression` straight as the spot on the line:
+
+<HuntsLine />
+
+Here's that rule as code. We wrote it ourselves, like `t > X` in lesson 1. `_` means "skip this number": the rule doesn't use `size` and `speed`.
 
 ```python
 def die_for(word):
-    size, speed, aggression = embedding[word]
+    _, _, aggression = embedding[word]  # skip size and speed
     return ["hunts"] * aggression + ["runs"] * (10 - aggression)
 ```
 
-`aggression` goes from 0 to 10, so the die has 10 faces. `aggression` of them say `hunts`, the rest say `runs`. The more aggressive the animal, the more often it hunts. This rule uses only `aggression`; `size` and `speed` stay unused for now.
-
-The rule is the same for every word. Only the numbers differ.
-
 <DieFromEmbedding set="fox" />
 
-How many faces of the `fox` die say `hunts`?
+How many faces of the 🦊 `fox` die say `hunts`?
 
 <NumberAnswer
   answer={5}
@@ -106,21 +111,23 @@ How many faces of the `fox` die say `hunts`?
 
 <Step>
 
-## Check against the text
+## How often is it wrong?
 
-Here's the `cat` die from the rule, and the `cat` coin counted in the text:
-
-<DieFromEmbedding set="fox" only="cat" />
+Back to the text. It's the program's only source of right answers, like in lesson 3: the word after `cat` is the right answer, and in this text it's always `hunts`. You know cats sometimes run, but the program doesn't: the text never says so. Counted from the text, the `cat` die is a coin with `hunts` on both sides:
 
 <SamplingSolids counts={animalCounts} words={['cat']} />
 
-The text says `cat hunts` every time. What can the `cat` die from the rule roll?
+Our rule builds a different die for 🐱 `cat`. Use it to guess the word after `cat`: roll it 100 times.
+
+<DieFromEmbedding set="fox" only="cat" answer="hunts" />
+
+Out of 100 guesses, about how many are wrong?
 
 <Choice
-  options={["only hunts", "hunts or runs"]}
-  answer="hunts or runs"
-  why="4 of its 10 faces say `runs`, but the text never says `cat runs`. We typed `aggression = 6` by eye, and the rule turned that guess into a die the text disagrees with."
-  hint="Look at all 10 faces of the `cat` die, or roll it a few times."
+  options={["none", "about 40", "all 100"]}
+  answer="about 40"
+  why="4 of the 10 faces say `runs`, so about 4 rolls in 10 are wrong. The coin counted from the text is never wrong here. The rule isn't the problem: we picked `aggression = 6` from what we know about cats, not from the text."
+  hint="Click Roll 100 times and read the row marked ✗ wrong."
 />
 
 </Step>
@@ -130,10 +137,10 @@ The text says `cat hunts` every time. What can the `cat` die from the rule roll?
 ## What just happened
 
 - The die and the roll stay. An LLM also rolls a die for the next word, every time.
-- What changed is where the die comes from. Before, the program looked it up in counts. Now a rule builds it from the word's embedding.
-- People write the rule, like `t > X` in lesson 1. It's the same for every word; only the numbers differ.
-- Close numbers build similar dice. So a new word gets a die like its neighbors', which is what borrowing did, with no search and no tie.
-- In an LLM, the rule is far longer and has many numbers of its own besides the embeddings. People still write the rule; training finds the numbers.
-- Our numbers were a guess, and the `cat` die doesn't match the text. Finding numbers that match the text is the next lesson.
+- What changed is where the die comes from: not from counts, but from a rule that turns the word's embedding into a die.
+- We wrote the rule ourselves, like `t > X` in lesson 1. Every animal goes through the same rule, each with its own numbers.
+- Close numbers build similar dice: the fox landed between the cat and the dog. That's what borrowing did, with no search and no tie.
+- In an LLM, the rule is far longer and has many numbers of its own besides the embeddings. People write the rule; training finds the numbers.
+- Our `aggression` came from our heads, so the `cat` die guesses wrong about 4 times in 10. Picking the numbers from the text, so the guesses go wrong less often, is the next lesson.
 
 </Step>

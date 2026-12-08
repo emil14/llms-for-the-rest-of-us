@@ -2,7 +2,10 @@
 // The first animal in a set is the new word; the program has a die for each of the others.
 export const FEATURES = ['size', 'speed', 'aggression'];
 
-export type Animal = { name: string; v: number[] };
+export type Animal = { name: string; v: number[]; icon?: string };
+
+// Icons for lesson 7 (there is no lynx emoji, so lesson 6 shows names only).
+const ICONS: Record<string, string> = { fox: '🦊', cat: '🐱', dog: '🐶', hare: '🐰', squirrel: '🐿️' };
 
 const known: Animal[] = [
   { name: 'cat', v: [3, 7, 6] },
@@ -15,7 +18,8 @@ const known: Animal[] = [
 export const ANIMALS: Animal[] = [{ name: 'lynx', v: [5, 8, 8] }, ...known];
 
 // Lesson 7. The fox is exactly as far from cat as from dog, so borrowing can't pick.
-export const WITH_FOX: Animal[] = [{ name: 'fox', v: [4, 6, 5] }, ...known];
+export const WITH_FOX: Animal[] = [{ name: 'fox', v: [4, 6, 5] }, ...known]
+  .map((a) => ({ ...a, icon: ICONS[a.name] }));
 
 export const SETS = { lynx: ANIMALS, fox: WITH_FOX };
 
