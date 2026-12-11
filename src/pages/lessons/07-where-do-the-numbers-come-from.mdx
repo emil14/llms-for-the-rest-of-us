@@ -66,7 +66,7 @@ The program counts what comes after `cat` and after `dog`, like in lesson 4. Eac
 
 <DieFromEmbedding source="text" />
 
-Why a die with 10 faces and not a coin? There are only two words, but their chances aren't equal: the cat hunts 6 times out of 10. A fair coin lands 50/50; 10 faces can give any split.
+After an animal, this text has only two words: `hunts` or `runs`. So every die here has just these two kinds of faces. Why 10 faces and not a coin? The chances aren't equal: the cat hunts 6 times out of 10. A fair coin lands 50/50; 10 faces can give any split.
 
 How many faces of the 🐶 `dog` die say `hunts`?
 
@@ -101,29 +101,33 @@ The lynx's embedding says it's more aggressive than the cat: 8 against 6. With t
 
 ## Build the die from the embedding
 
-That's the problem with borrowing. The program has an embedding for the lynx and throws it away: any word closest to the cat gets the same die, however different its own numbers are.
+That's the problem with borrowing. The embedding only helps find the closest word; after that, the lynx's own numbers are thrown away. Every new word gets a copy of a die the program already has. Here there are two counted dice, so every animal in the world would hunt either like the cat or like the dog.
 
-Better: build a new die from the lynx's own embedding, `[5, 8, 8]`. For that, the program needs a rule that turns an embedding into a die.
+Better: build a new die from the lynx's own embedding, `[5, 8, 8]`. The plan:
 
-We write the shape of the rule: take one number `n` from the embedding, make `n` faces `hunts` and the rest `runs`:
+1. For `cat` and `dog`, the text gave us the right dice.
+2. Find a rule that builds those dice from their embeddings.
+3. Use the same rule on `lynx`, which the text never mentions.
+
+First we write the rule with a gap: take one number `n` from the embedding, make `n` faces `hunts` and the rest `runs`:
 
 ```python
 def die_for(word):
-    n = ...  # one number from the word's embedding
+    n = ...  # the gap: one number from the word's embedding
     return ["hunts"] * n + ["runs"] * (10 - n)
 ```
 
-Which number should `n` be? We don't guess: we already have right answers. The dice counted for `cat` and `dog` came from the text, like the right answers in lesson 3. Nobody labeled them. A good rule builds the same dice from the embeddings. Try all three numbers and compare.
+Which number goes in the gap? We try each one and check it against the right answers: the counted dice, like the right answers in lesson 3. Nobody labeled them; they came from counting. The rule doesn't have to match them exactly, just as closely as possible. So for each animal we count how many faces it's off, and add them up. That total is the rule's **loss**, like the number of mistakes in lesson 2: the smaller, the better.
 
 <PickNumber />
 
-Which number builds dice closest to the text?
+Which number gives the smallest loss?
 
 <Choice
   options={["size", "speed", "aggression"]}
   answer="aggression"
-  why="Off by 1 face in total, the smallest. Like `X` in lesson 2, we keep the option with the smallest mismatch."
-  hint="Click all three buttons and compare the totals under the table."
+  why="Loss 1, the smallest. It isn't 0: the rule's `dog` die is one face off. We don't need 0, only the smallest loss, like picking `X` in lesson 2."
+  hint="Click all three buttons and compare the losses under the table."
 />
 
 </Step>
@@ -144,7 +148,7 @@ def die_for(word):
 
 ## A die for the lynx
 
-Now the rule builds a die for any animal with an embedding, the lynx too. Click a row to roll that animal's die.
+Now the rule builds a die for any animal with an embedding, the lynx too. Click a row to load that animal's die. Roll the lynx die 100 times, then the cat die: the lynx hunts more often. That's what a die of its own gives.
 
 <DieFromEmbedding />
 
@@ -162,10 +166,10 @@ How many faces of the 🐆 `lynx` die say `hunts`?
 
 ## What just happened
 
-- The die and the roll stay. An LLM also rolls a die for the next word, every time.
-- Before, dice came from counts, and a word missing from the text borrowed one, ignoring its own embedding. Now a rule builds a die from any word's embedding.
-- We wrote the shape of the rule. Which number it uses, we chose by checking against right answers from the text, the counted dice: the option with the smallest mismatch, like `X` in lesson 2.
-- In an LLM, the rule's shape is general: multiply and add. Training decides how much each number of the embedding matters.
+- Lesson 5's idea still works: to pick the next word, the program rolls a die. An LLM does this too, for every word. What changed is where the die comes from.
+- Borrowing used the embedding only to find the closest word, so a new word could only get a copy of a die the program already had. Now a rule builds a die from the word's own embedding.
+- We wrote the rule with a gap. The right answers from the text, the counted dice, filled it: we kept the number with the smallest loss, like `X` in lesson 2. The loss didn't have to reach 0.
+- Taking one number is the simplest case of multiply and add: `0 × size + 0 × speed + 1 × aggression`. An LLM's rules also multiply and add, with far more numbers.
 - We still typed the embeddings ourselves. Where an LLM gets them is the next lesson.
 
 </Step>

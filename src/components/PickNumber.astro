@@ -14,7 +14,7 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
   </div>
   <pre class="calc"><code>n = <span data-feature>{FEATURES[0]}</span></code></pre>
   <table>
-    <tr><th>animal</th><th>embedding</th><th>die from the rule</th><th>die counted in the text</th><th>off by</th></tr>
+    <tr><th>animal</th><th>embedding</th><th>die from the rule</th><th>die counted in the text</th><th>faces off</th></tr>
     {animals.map((a) => (
       <tr data-name={a.name}>
         <td>{a.icon} {a.name}</td>
@@ -47,7 +47,8 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
   .strip :global(.hunts) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
   .strip :global(.runs) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
   small { color: var(--muted); }
-  .total { margin: .6rem 0 0; font-weight: 600; }
+  .total { margin: .7rem 0 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; font-size: 1.05rem; }
+  .total :global(b) { font-size: 1.2rem; }
   .tried { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; }
 </style>
 
@@ -63,23 +64,25 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
     const show = (index: number) => {
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.index) === index)));
       root.querySelector('[data-feature]')!.textContent = FEATURES[index];
-      let total = 0;
+      const offs: number[] = [];
       for (const a of animals) {
         const row = root.querySelector(`tr[data-name="${a.name}"]`)!;
         const n = a.v[index];
         const off = Math.abs(n - a.text);
-        total += off;
+        offs.push(off);
         row.querySelector('[data-embedding]')!.innerHTML =
           `[${a.v.map((x, i) => (i === index ? `<b>${x}</b>` : String(x))).join(', ')}]`;
         row.querySelector('[data-rule]')!.innerHTML = faces(n);
         row.querySelector('[data-rule-label]')!.innerHTML = `${n} × <code>hunts</code>`;
-        row.querySelector('[data-off]')!.textContent = off === 0 ? '0 ✓' : `${off} face${off === 1 ? '' : 's'}`;
+        const [hi, lo] = n >= a.text ? [n, a.text] : [a.text, n];
+        row.querySelector('[data-off]')!.textContent = `${hi} − ${lo} = ${off}${off === 0 ? ' ✓' : ''}`;
       }
-      root.querySelector('[data-total]')!.textContent =
-        `With n = ${FEATURES[index]}: off by ${total} face${total === 1 ? '' : 's'} in total.`;
+      const total = offs.reduce((x, y) => x + y, 0);
+      root.querySelector('[data-total]')!.innerHTML =
+        `Loss with <code>n = ${FEATURES[index]}</code>: ${offs.join(' + ')} = <b>${total}</b>`;
       tried.set(index, total);
       root.querySelector('[data-tried]')!.innerHTML = 'Tried so far: ' + FEATURES
-        .map((f, i) => (tried.has(i) ? `<code>${f}</code> off by ${tried.get(i)}` : `<code>${f}</code> not tried`))
+        .map((f, i) => (tried.has(i) ? `<code>${f}</code> loss ${tried.get(i)}` : `<code>${f}</code> not tried`))
         .join(' · ');
     };
     const tried = new Map<number, number>();
