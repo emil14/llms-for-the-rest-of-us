@@ -5,9 +5,9 @@ The book explains the ML inside an LLM. The core ends with a tiny model on the p
 No libraries: every idea is shown in plain Python with lists and loops, and the widgets run it in the browser. Libraries like PyTorch add speed and automatic gradients, not ideas. At most, an optional box maps our code to PyTorch line by line, so nanoGPT-style code stops looking scary.
 
 ## Core (ML)
-- Approved arc for lessons 7–8 (2026-12-08). Lessons 1–6 stay. Nothing is "forgotten": the die and the roll stay (an LLM outputs a die every step), embeddings stay, counts become the check.
-  - 7: problem: a fox sits between cat and dog, and borrowing copies one die whole. Fix: compute the die with a formula from the lesson 6 embedding (`hunts faces = aggression`). People write the formula, like `t > X` in lesson 1. Only the source of the die changes. Don't mention "nobody types embeddings" here.
-  - 8: training picks the numbers from text, moving each until its die matches the counts from lesson 4. It knows nothing about "aggression", so the number becomes "how often it hunts".
+- Lessons 7–8 (approved 2026-12-11). Lessons 1–6 stay. Nothing is "forgotten": the die and the roll stay (an LLM outputs a die every step), embeddings stay, counts become the right answers.
+  - 7: borrowing gives the lynx a copy of the cat die and ignores its own embedding. People write a rule with a gap (`n = one number of the embedding`); the counted cat and dog dice are the right answers, and the number with the smallest loss (aggression) fills the gap. The lynx gets a die of its own.
+  - 8: a text with hunts/runs and bites/licks sentences; the lynx only hunts or runs. Training starts every aggression at 5 and nudges it ±1 to lower the loss; it ends at the numbers we typed. Payoff: the lynx gets a bites die though the text never says it bites, which counting can't do.
 - Rerun a covered idea on a new example (spam emails or similar), this time using the ML terms from the start. Maybe a bit harder.
 - Vectors, vector embeddings, arithmetic on vectors.
 - Temperature: lesson 9, short, right after 7–8. Reuse the die from lesson 5; frame it as a knob on the computed die (in an LLM it acts on the scores before they become the die).
