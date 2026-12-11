@@ -29,6 +29,30 @@ export const SEVEN_TEXT = [...ORDER].map((k) => SENTENCE[k]).join(' ');
 
 export const SETS = { lynx: ANIMALS, seven: SEVEN };
 
+// Lesson 8's text: two kinds of sentences. What the animal does (hunts/runs) and what it does
+// when you pet it (bites/licks). The lynx only ever hunts or runs. Each count is out of 10.
+export const KINDS = [
+  { yes: 'hunts', no: 'runs' },
+  { yes: 'bites', no: 'licks' },
+];
+export const EIGHT: { a: Animal; counts: (number | undefined)[] }[] = [
+  { a: SEVEN[1], counts: [6, 6] },
+  { a: SEVEN[2], counts: [3, 4] },
+  { a: SEVEN[0], counts: [8, undefined] },
+];
+const eightSentences = EIGHT.flatMap(({ a, counts }) => counts.flatMap((n, k) => n === undefined ? [] : [
+  ...Array(n).fill(`The ${a.name} ${KINDS[k].yes}.`),
+  ...Array(10 - n).fill(`The ${a.name} ${KINDS[k].no}.`),
+]));
+// Fixed shuffle so the text reads mixed but is the same on every build.
+let seed = 7;
+for (let i = eightSentences.length - 1; i > 0; i--) {
+  seed = (seed * 48271) % 2147483647;
+  const j = seed % (i + 1);
+  [eightSentences[i], eightSentences[j]] = [eightSentences[j], eightSentences[i]];
+}
+export const EIGHT_TEXT = eightSentences.join(' ');
+
 // Straight-line distance using only the first `m` numbers, like Python's math.dist.
 export const dist = (a: number[], b: number[], m: number) =>
   Math.hypot(...a.slice(0, m).map((x, i) => x - b[i]));

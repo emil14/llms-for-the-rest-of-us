@@ -1,0 +1,120 @@
+---
+layout: ../../layouts/Lesson.astro
+title: 8. Nobody types them in
+description: "The program finds the embeddings itself, from text, and a word gets a die for sentences it never appeared in."
+published: 2026-12-11
+---
+import Choice from '../../components/Choice.astro';
+import EightCounts from '../../components/EightCounts.astro';
+import NumberAnswer from '../../components/NumberAnswer.astro';
+import Step from '../../components/Step.astro';
+import TrainAggression from '../../components/TrainAggression.astro';
+import { EIGHT_TEXT } from '../../lib/animals';
+
+In lesson 7, a rule built a die from a word's embedding:
+
+```python
+def hunt_die(word):
+    _, _, aggression = embedding[word]
+    return ["hunts"] * aggression + ["runs"] * (10 - aggression)
+```
+
+The lynx's `aggression` was 8, so its die got 8 `hunts` faces. Where did that 8 come from?
+
+<Choice
+  options={["We typed it in", "Counted in the text", "Picked at random"]}
+  answer="We typed it in"
+  why="We typed every embedding ourselves in lesson 6. The lesson 7 text never mentions the lynx."
+  hint="Lesson 7 ends with a line about who typed the embeddings."
+/>
+
+<Step>
+
+## Two kinds of sentences
+
+An LLM's embeddings aren't typed by anyone. To see where they come from, the program reads a new text. It has two kinds of sentences: what an animal does (`hunts` or `runs`) and what it does when you pet it (`bites` or `licks`).
+
+<details>
+<summary>Show the whole text, 50 sentences</summary>
+<pre class="wrap">{EIGHT_TEXT}</pre>
+</details>
+
+The program counts, like in lesson 4, and gets dice:
+
+<EightCounts />
+
+The lynx is in the text this time, but only in `hunts`/`runs` sentences. It never bites or licks.
+
+A second rule builds the `bites` die. A more aggressive animal bites more often, so it uses the same number:
+
+```python
+def bite_die(word):
+    _, _, aggression = embedding[word]
+    return ["bites"] * aggression + ["licks"] * (10 - aggression)
+```
+
+In this lesson, `aggression` is the only number we care about; `size` and `speed` stay as they were.
+
+How many faces of the counted 🐶 `dog` `bites` die say `bites`?
+
+<NumberAnswer
+  answer={4}
+  why="The text says `The dog bites.` 4 times and `The dog licks.` 6 times."
+  hint="Find the `dog` row and count the B faces."
+/>
+
+</Step>
+
+<Step>
+
+## Let the program find them
+
+Now forget the `aggression` we typed. The program starts every animal at 5, half and half, and improves it in small steps:
+
+1. Take one animal.
+2. Try its `aggression` one lower, the same, and one higher. For each, build the rule's dice and add up how many faces they're off from the counted dice. That's the **loss** from lesson 7.
+3. Keep the one with the smallest loss. On a tie, stay.
+4. Go to the next animal. Stop when a whole round changes nothing.
+
+It's lesson 2 again: try values, keep the one with the smallest loss. Only now the values are embeddings. Click **Training step** a few times, then **Train to the end**.
+
+<TrainAggression />
+
+Where did the 🐶 `dog`'s `aggression` end?
+
+<NumberAnswer
+  answer={4}
+  why="At 4, the `hunts` die is 1 face off (4 against 3) and the `bites` die is exact: loss 1. At 3 the loss is also 1, so on a tie it stays. The loss can't reach 0 for the dog: no single number gives both 3 and 4."
+  hint="Train to the end and read the dog's aggression column."
+/>
+
+</Step>
+
+<Step>
+
+The program ended at cat 6, dog 4, lynx 8: the same numbers we typed in lesson 7. Nobody told it these numbers. It only made the loss smaller.
+
+## A die it never counted
+
+Look at the lynx's `bites` die. The text never says `The lynx bites.` or `The lynx licks.`, so counting has nothing for it. The rule doesn't need a count: it takes the lynx's `aggression`, and training already found that from the `hunts` sentences.
+
+How many faces of the lynx's `bites` die from the rule say `bites`?
+
+<NumberAnswer
+  answer={8}
+  why="Training set the lynx's `aggression` to 8 from the `hunts` sentences. `bite_die` uses the same number, so the lynx gets 8 `bites` faces, though the text never says it bites."
+  hint="Find the `lynx` row in the training table, `bites` die, the rule strip."
+/>
+
+</Step>
+
+<Step>
+
+## What just happened
+
+- The program found the embeddings from text. Nobody typed them in, and it got the same numbers we typed in lesson 7.
+- Embeddings are parameters, like `X` in lesson 1. Training changed them to make the loss smaller, like in lesson 2.
+- One number served two rules. What the `hunts` sentences said about the lynx gave it a `bites` die, though the text never says it bites. Counting can't do that; that's why an LLM keeps embeddings, not just counts.
+- An LLM's embeddings have hundreds of numbers, their positions have no names like `aggression`, and many rules use them. Training finds them all by making the loss smaller. How it does that for billions of parameters without trying each value is a later lesson.
+
+</Step>

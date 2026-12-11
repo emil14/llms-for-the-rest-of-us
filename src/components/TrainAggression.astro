@@ -1,0 +1,137 @@
+---
+// Lesson 8: training finds each animal's aggression. Every animal starts at 5. A step takes one
+// animal, tries its aggression one lower, the same and one higher, and keeps the one with the
+// smallest loss against the counted dice (on a tie it stays). Animals take turns; training stops
+// when a whole round changes nothing. The bites die from the rule is shown for the lynx too,
+// though the text has nothing to check it against.
+import { EIGHT, KINDS } from '../lib/animals';
+const data = EIGHT.map(({ a, counts }) => ({ name: a.name, icon: a.icon, counts }));
+---
+<div class="train-aggression" data-animals={JSON.stringify(data)} data-kinds={JSON.stringify(KINDS)}>
+  <div class="buttons">
+    <button type="button" class="widget-button" data-step>Training step</button>
+    <button type="button" class="widget-button" data-all>Train to the end</button>
+    <button type="button" class="widget-button" data-reset>Start over</button>
+  </div>
+  <table>
+    <tr>
+      <th>animal</th><th>aggression</th>
+      {KINDS.map((k) => <th><code>{k.yes}</code> die</th>)}
+      <th>loss</th>
+    </tr>
+    {data.map((a) => (
+      <tr data-name={a.name}>
+        <td>{a.icon} {a.name}</td>
+        <td class="agg" data-agg></td>
+        {KINDS.map((_, k) => <td data-kind={k}></td>)}
+        <td data-loss></td>
+      </tr>
+    ))}
+  </table>
+  <p class="total" data-total></p>
+  <p class="log" data-log aria-live="polite"></p>
+</div>
+
+<style>
+  .train-aggression { margin: 1.5rem 0; }
+  .buttons { display: flex; flex-wrap: wrap; }
+  .buttons button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; margin: .6rem 0 0; font-size: .9rem; }
+  td { vertical-align: middle; padding-right: .45rem; }
+  td[data-loss] { white-space: nowrap; }
+  tr.current td { background: color-mix(in srgb, var(--ok) 10%, transparent); }
+  .agg { font-weight: 700; font-size: 1.1rem; }
+  td :global(.pair) { display: grid; grid-template-columns: auto auto; gap: 3px .4rem; align-items: center; }
+  td :global(.pair small) { color: var(--muted); white-space: nowrap; }
+  td :global(.strip) { display: grid; grid-template-columns: repeat(10, .72rem); gap: 1px; }
+  td :global(.strip span) { text-align: center; font: 700 .55rem/.95rem ui-monospace, monospace; border-radius: 2px; border: 1px solid; }
+  td :global(.strip .yes) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
+  td :global(.strip .no) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
+  td :global(.none) { color: var(--muted); font-style: italic; font-size: .8rem; }
+  .total { margin: .7rem 0 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; font-size: 1.05rem; }
+  .total :global(b) { font-size: 1.2rem; }
+  .log { margin: .4rem 0 0; min-height: 2.6em; }
+  .log :global(.kept) { color: var(--ok); font-weight: 700; }
+</style>
+
+<script>
+  type A = { name: string; icon: string; counts: (number | null)[] };
+  type K = { yes: string; no: string };
+
+  document.querySelectorAll<HTMLElement>('.train-aggression').forEach((root) => {
+    const animals: A[] = JSON.parse(root.dataset.animals!);
+    const kinds: K[] = JSON.parse(root.dataset.kinds!);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stepBtn = root.querySelector<HTMLButtonElement>('[data-step]')!;
+    const allBtn = root.querySelector<HTMLButtonElement>('[data-all]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const logEl = root.querySelector<HTMLElement>('[data-log]')!;
+
+    let agg: number[], turn: number, unchanged: number, done: boolean, timer = 0;
+    const offs = (i: number, x: number) => animals[i].counts.filter((c): c is number => c != null).map((c) => Math.abs(x - c));
+    const lossOf = (i: number, x: number) => offs(i, x).reduce((s, v) => s + v, 0);
+    const strip = (n: number, k: K) => Array.from({ length: 10 }, (_, j) => j < n
+      ? `<span class="yes">${k.yes[0].toUpperCase()}</span>`
+      : `<span class="no">${k.no[0].toUpperCase()}</span>`).join('');
+
+    const render = (current = -1) => {
+      animals.forEach((a, i) => {
+        const row = root.querySelector<HTMLElement>(`tr[data-name="${a.name}"]`)!;
+        row.classList.toggle('current', i === current);
+        row.querySelector('[data-agg]')!.textContent = String(agg[i]);
+        kinds.forEach((k, kind) => {
+          const c = a.counts[kind];
+          row.querySelector(`[data-kind="${kind}"]`)!.innerHTML = `<div class="pair">
+            <div class="strip">${strip(agg[i], k)}</div><small>rule: ${agg[i]}</small>
+            ${c == null ? '<span class="none">not in the text</span><small></small>'
+              : `<div class="strip">${strip(c, k)}</div><small>text: ${c}</small>`}
+          </div>`;
+        });
+        const o = offs(i, agg[i]);
+        row.querySelector('[data-loss]')!.textContent = o.length > 1 ? `${o.join(' + ')} = ${lossOf(i, agg[i])}` : String(o[0]);
+      });
+      const parts = animals.map((_, i) => lossOf(i, agg[i]));
+      root.querySelector('[data-total]')!.innerHTML = `Loss: ${parts.join(' + ')} = <b>${parts.reduce((s, v) => s + v, 0)}</b>`;
+      stepBtn.disabled = allBtn.disabled = done;
+    };
+
+    const reset = () => {
+      clearTimeout(timer);
+      agg = animals.map(() => 5);
+      turn = 0; unchanged = 0; done = false;
+      logEl.textContent = `Every animal starts at 5. Next: ${animals[0].icon} ${animals[0].name}.`;
+      render();
+    };
+
+    const step = () => {
+      if (done) return;
+      const i = turn % animals.length;
+      const was = agg[i];
+      const tries = [was - 1, was, was + 1].filter((x) => x >= 0 && x <= 10);
+      let best = was;
+      for (const x of tries) if (lossOf(i, x) < lossOf(i, best)) best = x;
+      agg[i] = best;
+      unchanged = best === was ? unchanged + 1 : 0;
+      turn++;
+      done = unchanged === animals.length;
+      const a = animals[i], n = animals[turn % animals.length];
+      const tried = tries.map((x) => x === best
+        ? `<span class="kept">${x} → loss ${lossOf(i, x)} ✓</span>`
+        : `${x} → loss ${lossOf(i, x)}`).join(' · ');
+      logEl.innerHTML = `${a.icon} ${a.name}: aggression ${tried}. ${best === was ? `Stays at ${was}.` : `Moves to ${best}.`} `
+        + (done ? 'A whole round changed nothing: training is done.' : `Next: ${n.icon} ${n.name}.`);
+      render(i);
+    };
+
+    const runAll = () => {
+      if (reduce) { while (!done) step(); return; }
+      step();
+      if (!done) timer = window.setTimeout(runAll, 600);
+    };
+
+    stepBtn.addEventListener('click', () => { clearTimeout(timer); step(); });
+    allBtn.addEventListener('click', () => { clearTimeout(timer); runAll(); });
+    resetBtn.addEventListener('click', reset);
+    reset();
+  });
+</script>
