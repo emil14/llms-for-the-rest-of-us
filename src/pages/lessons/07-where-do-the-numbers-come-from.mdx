@@ -114,6 +114,7 @@ First we write the rule with a gap: take one number `n` from the embedding, make
 ```python
 def die_for(word):
     n = ...  # the gap: one number from the word's embedding
+    # ["hunts"] * 3 is ["hunts", "hunts", "hunts"]
     return ["hunts"] * n + ["runs"] * (10 - n)
 ```
 
