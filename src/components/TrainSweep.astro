@@ -12,7 +12,7 @@ const { only } = Astro.props;
 const rows = EIGHT.filter(({ a }) => !only || a.name === only)
   .map(({ a, counts }) => ({ name: a.name, icon: a.icon ?? '', counts: counts.map((c) => c ?? null) }));
 const single = rows.length === 1;
-const MAX = 14;
+const MAX = 16;
 const xs = Array.from({ length: 11 }, (_, x) => x);
 ---
 <div class="train-sweep" data-rows={JSON.stringify(rows)} data-kinds={JSON.stringify(KINDS)} data-single={single ? '1' : ''} data-max={MAX}>
@@ -63,7 +63,7 @@ const xs = Array.from({ length: 11 }, (_, x) => x);
   .yaxis { position: relative; }
   .yaxis span { position: absolute; right: .5rem; transform: translateY(50%); }
   .bars { display: flex; gap: 3px; height: 120px; border-bottom: 1px solid var(--muted);
-    background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px calc(120px * 5 / 14)); }
+    background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px calc(120px * 5 / 16)); }
   .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
     padding: 0; border: 0; background: none; border-radius: 3px 3px 0 0; color: var(--fg); font: inherit; }
   .col:not(:disabled) { cursor: pointer; }

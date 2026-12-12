@@ -2,6 +2,8 @@
 
 Three rounds on 2026-12-12, then live. The approved outline had training as ±1 nudging from 5 with ties and rounds; round 1 showed that nobody could follow it. Most rounds went to `who-decides`, `consistency` and things the outline left implicit (erasing the typed embeddings).
 
+After the three rounds, the first `lesson-reviewer` run still found real problems (see "Pre-review" at the end). Emil said "fix everything".
+
 ## Round 1
 
 > Where did that 8 come from?
@@ -327,3 +329,53 @@ Three rounds on 2026-12-12, then live. The approved outline had training as ±1 
 - **Emil:** "shape of the rules" sounds mystical; who picks what; and why not try every value? There's no optimization problem yet.
 - **Fix:** "In an LLM, nobody writes rules like `hunt_die`: training finds the rules too."
 - **Pattern:** `no-problem-first`
+
+## Pre-review (lesson-reviewer, after going live)
+
+The agent's comments that were applied. These are what three rounds of Emil's review didn't catch, so they are the patterns to check first next time.
+
+> We typed `aggression` 4 … One face differs, so the loss is 1.
+- **Agent:** lesson 7 called this same loss of 1 fine, and on the new text 4 tied with the trained 3, so the opening showed no real problem.
+- **Fix:** the opening card was dropped; the opening argues from GPT-2's scale. The dog's text is now 3/2: the typed 4 gives loss `1 + 2 = 3`, training's 2 gives 1, shown after training.
+- **Pattern:** `no-problem-first`
+
+> Now each animal has two dice
+- **Agent:** counting like in lesson 4 gives one die with H/R/B/L faces; who split them?
+- **Fix:** "We count the two kinds of sentences separately … a real LLM has one die over all its words."
+- **Pattern:** `who-decides`
+
+> You pet the lynx. What can the counting program write next?
+- **Agent:** the answer is in the line above it.
+- **Fix:** "Which dice did counting not give?"; the explanation moved into the answer feedback.
+- **Pattern:** `obvious-question`
+
+> Lesson 7 used numbers we typed.
+- **Agent:** lesson 6 typed them; "numbers" instead of `aggression`; what about `size` and `speed`?
+- **Fix:** "Lessons 6 and 7 used `aggression` values typed by hand. This lesson's rules read only `aggression`…"
+- **Pattern:** `state-change`
+
+> there, the loss chose `aggression` for it
+- **Agent:** "chose" means two things (which number vs its value).
+- **Fix:** "the loss picked which number `hunt_die` reads … Now training picks the value."
+- **Pattern:** `english`
+
+> | We | wrote the rules: which number they read …
+- **Agent:** contradicts lesson 7, where the loss picked `aggression`; and "built the missing dice" contradicts "kept 4 numbers": after training the rules build every die.
+- **Fix:** rows "Lesson 7's loss" and "We"; "The rules: now build every die"; a bullet on the dog's die now having 2 `hunts` faces.
+- **Pattern:** `who-decides`
+
+> How many `bites` faces does the lynx's `bites/licks` die get?
+- **Agent:** the answer follows from the line above; the widget is screens away.
+- **Fix:** a `DieCard` for the lynx; ask "more or less often than the cat?" (closes the borrowing thread). The hamster question compares with the dog.
+- **Pattern:** `obvious-question`
+
+> like `X` in lesson 1, *Pick a number*
+- **Agent:** in lesson 1 the reader set `X` by hand; lesson 2's sweep is the real parallel.
+- **Fix:** "like `X` in lesson 2, *Let the computer pick*".
+- **Pattern:** `consistency`
+
+> That's training. For each animal, the program did four simple things:
+- **Agent:** a second, differently worded copy of the 3-step plan.
+- **Fix:** one line in the same words.
+- **Pattern:** `consistency`
+

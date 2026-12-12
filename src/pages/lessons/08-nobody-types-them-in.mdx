@@ -41,17 +41,12 @@ Where did that 8 come from?
   hint="Lesson 7 ends with a line about who typed the embeddings."
 />
 
+
 <Step>
 
 ## Why not type them in?
 
-The rule builds a die from the typed `aggression`, so a wrong number gives a wrong die. Take the dog from the last lesson. We typed `aggression` 4, so the rule gave it 4 `hunts` faces. The text has 3:
-
-<DieCard title="🐶 dog from lesson 7" agg={4} counts={[3]} ruleLabel="rule, from the typed 4" />
-
-One face differs, so the loss is 1. The number we typed doesn't match the text.
-
-And a real LLM has far more numbers. GPT-2, an early LLM, has about 50k words and word pieces, each with an embedding of 768 numbers: about 38 million numbers. Nobody could type them. And nobody knows what they should be: in a real LLM, the positions have no names like `aggression`.
+Our animals have 3 numbers each, typed by hand. A real LLM has far more. GPT-2, an early LLM, has about 50k words and word pieces, each with an embedding of 768 numbers: about 38 million numbers. Nobody could type them. And nobody knows what they should be: in a real LLM, the positions have no names like `aggression`.
 
 So an LLM finds its embeddings in text. Let's see how.
 
@@ -64,15 +59,15 @@ Here is a new text. It has two kinds of sentences: what an animal does (`hunts` 
 <pre class="wrap">{EIGHT_TEXT}</pre>
 </details>
 
-The program gets dice the first way: it counts, like in lesson 4. Now each animal has two dice: a `hunts/runs` die and a `bites/licks` die.
+The program gets dice the first way: it counts, like in lesson 4. We count the two kinds of sentences separately, so each animal gets two dice: a `hunts/runs` die and a `bites/licks` die. That keeps the example simple; a real LLM has one die over all its words.
 
 <EightCounts />
 
 On the 🐶 dog's `bites/licks` die, how many faces say `bites`?
 
 <NumberAnswer
-  answer={4}
-  why="The text says `The dog bites.` 4 times and `The dog licks.` 6 times. Its `hunts/runs` die has only 3 `hunts` faces: the dog bites a little more often than it hunts."
+  answer={2}
+  why="The text says `The dog bites.` 2 times and `The dog licks.` 8 times. Its `hunts/runs` die has 3 `hunts` faces: the dog bites a little less often than it hunts."
   hint="Find the `dog` row and count the B faces."
 />
 
@@ -80,15 +75,13 @@ On the 🐶 dog's `bites/licks` die, how many faces say `bites`?
 
 <Step>
 
-The dice have holes. The text never says what the lynx does when you pet it, or whether the hamster hunts.
-
-You pet the lynx. What can the counting program write next?
+The dice have holes. Which dice did counting not give?
 
 <Choice
-  options={["bites or licks", "only licks", "nothing: it has no die for this"]}
-  answer="nothing: it has no die for this"
-  why="The text has no sentences about petting the lynx, so there's nothing to count. Its `bites/licks` die is all question marks. Lesson 6 would borrow the cat's die here, and lesson 7 showed the problem: the lynx would get a copy and its own embedding would be thrown away."
-  hint="Look at the `lynx` row, `bites/licks` die."
+  options={["the lynx's bites/licks die and the hamster's hunts/runs die", "only the lynx's bites/licks die", "none: every animal has both dice"]}
+  answer="the lynx's bites/licks die and the hamster's hunts/runs die"
+  why="The text never says what the lynx does when you pet it, or whether the hamster hunts, so there's nothing to count. Lesson 6 would borrow the cat's die here, and lesson 7 showed the problem: the lynx would get a copy, and its own embedding would be thrown away."
+  hint="Look for the dice drawn with `?` faces."
 />
 
 </Step>
@@ -97,7 +90,7 @@ You pet the lynx. What can the counting program write next?
 
 ## Why not just say "never"?
 
-Could the program decide that the lynx never bites? That would be wrong: lynxes do bite. The text just doesn't mention it. No text mentions everything. People ask an LLM about things nobody has ever written, so most of what it writes is new. If everything it hadn't read were impossible, it could only repeat its text.
+Could the program decide that the lynx never bites? That would be wrong: lynxes do bite; the text just doesn't mention it. No text mentions everything, and people ask an LLM about things nobody has written.
 
 But the text does say something about the lynx: it hunts 8 times out of 10. Let's guess that an aggressive animal also bites more often. Then the `hunts` sentences tell us about biting too. That's our guess, not something the text says; we build it into the rules.
 
@@ -108,26 +101,24 @@ The plan:
 
 ## Erase the typed numbers
 
-Lesson 7 used numbers we typed. Now the program starts without them:
+Lessons 6 and 7 used `aggression` values typed by hand. This lesson's rules read only `aggression`, so `size` and `speed` don't matter here. Now the program starts without `aggression`:
 
-| animal | `aggression` typed in lesson 7 | now |
+| animal | `aggression` typed by hand | now |
 | --- | --- | --- |
 | 🐱 cat | 6 | `?` |
 | 🐶 dog | 4 | `?` |
 | 🐆 lynx | 8 | `?` |
-| 🐹 hamster | not in lesson 7 | `?` |
+| 🐹 hamster | never typed | `?` |
 
 ## Try every aggression
 
-Two rules read `aggression`. `hunt_die` from lesson 7 builds the `hunts/runs` die; there, the loss chose `aggression` for it. A second rule, `bite_die`, works the same way for the other die: `aggression` faces `bites`, the rest `licks`. We decided ourselves that it reads `aggression` too: that's the guess above.
+Two rules read `aggression`. `hunt_die` from lesson 7 builds the `hunts/runs` die. In lesson 7, the loss picked which number `hunt_die` reads: `aggression`. A second rule, `bite_die`, works the same way for the other die: it gives `aggression` faces `bites` and the rest `licks`. We decided ourselves that it reads `aggression` too: that's the guess above.
 
-How does the program find `aggression` from the text? For one animal:
+Now training picks the value of `aggression`. For one animal:
 
 1. Try every `aggression` from 0 to 10.
-2. For each, build both dice with the rules, and count the faces that differ from the counted dice. Their sum is the **loss**: how far the rules' dice are from the text.
+2. For each, build both dice with the rules, and count the faces that differ from the counted dice, where the text has them. Their sum is the **loss**: how far the rules' dice are from the text.
 3. Keep the `aggression` with the smallest loss.
-
-Lesson 7 added up the loss over all animals. Each animal's `aggression` changes only its own dice, so the program can find them one animal at a time.
 
 It's lesson 2, *Let the computer pick*, again: there the computer tried every `X` and kept the one with the fewest mistakes.
 
@@ -159,9 +150,9 @@ Now all four animals. Click **Train all**.
 Which `aggression` values give the 🐶 dog the smallest loss?
 
 <Choice
-  options={["only 3", "3 and 4", "only 4"]}
-  answer="3 and 4"
-  why="At 3, the `bites/licks` die has 1 face that differs; at 4, the `hunts/runs` die does. Loss 1 either way. The text says the dog hunts 3 times but bites 4 times, and one number can't match both. That's normal: real text never fits perfectly, and training keeps the smallest loss, not 0. The program kept 3, the first one it found."
+  options={["only 2", "2 and 3", "only 3"]}
+  answer="2 and 3"
+  why="At 2, the `hunts/runs` die has 1 face that differs; at 3, the `bites/licks` die does. Loss 1 either way. The text says the dog hunts 3 times but bites 2 times, and one number can't match both. That's normal: real text never fits perfectly, and training keeps the smallest loss, not 0. The program kept 2, the first one it found."
   hint="Click the dog above the bars, then compare the numbers on top of the bars."
 />
 
@@ -169,21 +160,16 @@ Which `aggression` values give the 🐶 dog the smallest loss?
 
 <Step>
 
-That's training. For each animal, the program did four simple things:
+That's training: try every value, compare the rules' dice with the text, keep the closest. Nobody typed these numbers:
 
-1. Tried an `aggression`.
-2. Built dice from it with our rules.
-3. Compared them with the dice counted in the text.
-4. Kept the `aggression` whose dice came closest.
-
-Nobody typed these numbers:
-
-| animal | `aggression` typed in lesson 7 | found by training |
+| animal | `aggression` typed by hand | found by training |
 | --- | --- | --- |
 | 🐱 cat | 6 | 6 |
-| 🐶 dog | 4 | 3 |
+| 🐶 dog | 4 | 2 |
 | 🐆 lynx | 8 | 8 |
-| 🐹 hamster | not in lesson 7 | 2 |
+| 🐹 hamster | never typed | 1 |
+
+The typed 4 was wrong for this text: it gives the dog loss `1 + 2 = 3`. Training's 2 gives 1.
 
 ## Filling the holes
 
@@ -195,46 +181,51 @@ def bite_die(word):
     return ["bites"] * aggression + ["licks"] * (10 - aggression)
 ```
 
-Training gave the lynx `aggression` 8, because with 8 its `hunts/runs` die is closest to the one counted in the text.
+Training gave the lynx `aggression` 8, because with 8 its `hunts/runs` die is closest to the one counted in the text. `bite_die` reads the same 8:
 
-How many `bites` faces does the lynx's `bites/licks` die get from the rule?
+<DieCard title="🐆 lynx, <code>aggression</code> = 8 from training" agg={8} counts={[8, null]} />
 
-<NumberAnswer
-  answer={8}
-  why="`bite_die` reads the same `aggression`: 8 → 8 `bites` faces. The text never says the lynx bites; the rule got it from how often the lynx hunts."
-  hint="Click the lynx in the Train all widget and look at the rule's `bites/licks` die."
+By the rules, does the lynx bite more or less often than the cat?
+
+<Choice
+  options={["more often than the cat", "as often as the cat", "less often than the cat"]}
+  answer="more often than the cat"
+  why="The lynx's `bites/licks` die has 8 `bites` faces; the cat's `aggression` is 6, so its die has 6. The text never says the lynx bites; the rule got it from how often the lynx hunts. Borrowing, like in lesson 6, would have copied the cat's 6."
+  hint="Compare the lynx's `aggression` with the cat's in the table above."
 />
 
-The hamster is the other way round: the text only says what it does when you pet it.
+The hamster is the opposite: the text only says what it does when you pet it. Training gave it `aggression` 1 from its `bites` sentences.
 
-How many `hunts` faces does the hamster's `hunts/runs` die get from the rule?
+By the rules, who hunts more often: the hamster or the dog?
 
-<NumberAnswer
-  answer={2}
-  why="The text says the hamster bites 2 times out of 10, so training gave it `aggression` 2. `hunt_die` reads the same number: 2 `hunts` faces."
-  hint="Click the hamster in the Train all widget and look at the rule's `hunts/runs` die."
+<Choice
+  options={["the hamster", "the dog", "they hunt equally"]}
+  answer="the dog"
+  why="`hunt_die` reads `aggression`: the dog's is 2, the hamster's 1, so 2 `hunts` faces against 1. The text never says the hamster hunts; the rule got it from how often it bites."
+  hint="Compare the dog's and the hamster's `aggression` in the table above."
 />
 
 </Step>
 
 <Step>
 
-The text was needed only for training. After training, the rules need only the embeddings. If the lynx weren't in the text at all, there would be nothing to compare its dice with, and its `aggression` would mean nothing. An LLM has the same problem with rare words: it learns little about them.
+The text was needed only for training. After training, the rules need only the embeddings. If the lynx weren't in the text at all, there would be nothing to compare its dice with, and its `aggression` would stay `?`. An LLM has the same problem with rare words: it learns little about them.
 
 ## What just happened
 
 | Who | What they did |
 | --- | --- |
-| We | wrote the rules: which number they read, and our guess that more `aggression` means more `hunts` and more `bites` |
+| Lesson 7's loss | picked the number `hunt_die` reads: `aggression` |
+| We | wrote `bite_die` and guessed that it reads `aggression` too: more `aggression`, more `bites` |
 | The text | gave the counted dice: the right answers. Some dice were missing. |
 | Training | found each animal's `aggression`: the one whose dice came closest to the text |
-| The rules | built the missing dice from `aggression` |
+| The rules | now build every die from `aggression`, the missing ones too |
 
-- Embeddings are **parameters**, like `X` in lesson 1, *Pick a number*: the number we moved until every card showed ✓. Training changes parameters to make the loss smaller.
+- Embeddings are **parameters**, like `X` in lesson 2, *Let the computer pick*: the computer tried every value and kept the one with the fewest mistakes. Training changes parameters to make the loss smaller.
+- After training, the rules build every die, not only the missing ones. The dog's `hunts/runs` die now has 2 `hunts` faces, not the text's 3: that's its loss of 1.
 - One number served two rules. The `hunts` sentences gave the lynx a `bites/licks` die, and the `bites` sentences gave the hamster a `hunts/runs` die. Counting can't fill those holes.
-- The loss doesn't have to be 0. The dog's text doesn't fit one number, and training keeps the smallest loss it can get.
 - From 60 sentences, training kept 4 numbers: one `aggression` for each of the 4 animals. That's all it knows about the text. An LLM is the same: it keeps no text, only parameters.
-- An LLM trains on every word of its text: its rules give a die for the next word, the text shows which word actually came next, and the loss says how far the die was from it.
-- Here we wrote the rules and decided which number they read. In an LLM, nobody writes rules like `hunt_die`: training finds the rules too, not only the embeddings. That's a later lesson.
+- An LLM trains on every word of its text: its rules give a die for the next word, the text shows which word actually came next, and the loss is small when the die gives that word many faces.
+- Here people wrote the rules. In an LLM, nobody writes rules like `hunt_die`: training finds the rules too, not only the embeddings. That's a later lesson.
 
 </Step>

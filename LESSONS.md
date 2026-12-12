@@ -89,25 +89,26 @@ Check this before writing or reviewing a lesson: terms, names, data, widgets and
 
 ## 8. Nobody types them in
 - Slug `08-nobody-types-them-in`, `published: 2026-12-12`. Reader learns: training finds the embeddings from text; one number serves two rules, so it fills dice the text never gave.
-- **Terms**: **loss** bolded again (sum of faces that differ over both dice of one animal), **parameters** bolded again (embeddings are parameters, like `X` in lesson 1). Reminded: embedding, training, rule.
-- **Example data**: `EIGHT_TEXT`, 60 shuffled sentences (fixed seed). Two kinds (`KINDS`): `hunts/runs`, `bites/licks`. Counts out of 10 (`EIGHT`):
+- **Terms**: **loss** bolded again (sum of faces that differ over the dice of one animal, where the text has them), **parameters** (embeddings are parameters, like `X` in lesson 2). Reminded: embedding, training, rule.
+- **Example data**: `EIGHT_TEXT`, 60 shuffled sentences (fixed seed). Two kinds (`KINDS`): `hunts/runs`, `bites/licks`, counted separately ("keeps the example simple; a real LLM has one die over all its words"). Counts out of 10 (`EIGHT`):
   - 🐱 cat: hunts 6, bites 6
-  - 🐶 dog: hunts 3, bites 4
+  - 🐶 dog: hunts 3, bites 2
   - 🐆 lynx: hunts 8, bites/licks missing
-  - 🐹 hamster: hunts/runs missing, bites 2 (lib embedding `[1, 4, 2]`, only aggression is used)
-- Typed (lesson 7) vs found: cat 6 → 6, dog 4 → 3, lynx 8 → 8, hamster — → 2. Dog: 3 and 4 both loss 1; training keeps the first, 3. Cat at 6: loss `0 + 0 = 0`.
-- Filled holes: lynx `bites/licks` die → 8 `bites`; hamster `hunts/runs` die → 2 `hunts`.
-- Scale facts: GPT-2 has about 50k words and word pieces × 768 numbers ≈ 38 million; GPT-2 read about 8 million web pages.
-- **Code names**: `hunt_die` (comment "skip size and speed: we only need aggression", idiom explained again), `bite_die(word)` → `["bites"] * aggression + ["licks"] * (10 - aggression)`, `embedding[word]`, `aggression`.
+  - 🐹 hamster: hunts/runs missing, bites 1 (lib embedding `[1, 4, 1]`, only aggression is used)
+- `aggression` typed by hand (lessons 6–7) → erased (`?` table) → found: cat 6 → 6, dog 4 → 2, lynx 8 → 8, hamster never typed → 1. Dog: 2 and 3 both loss 1; training keeps the first, 2. The typed 4 gives the dog loss `1 + 2 = 3`. Cat at 6: loss `0 + 0 = 0`.
+- Filled holes: lynx `bites/licks` die → 8 `bites` (more than the cat's 6; borrowing would copy 6); hamster `hunts/runs` die → 1 `hunts` (less than the dog's 2).
+- Who decides: lesson 7's loss picked `aggression` for `hunt_die`; we wrote `bite_die` and guessed it reads `aggression` too; training picks the values; after training the rules build every die (the dog's `hunts/runs` die now has 2, not the text's 3).
+- Scale facts: GPT-2 has about 50k words and word pieces, each with an embedding of 768 numbers ≈ 38 million; GPT-2 read about 8 million web pages.
+- **Code names**: `hunt_die` (comment "skip size and speed: we only need aggression", idiom explained again), `bite_die(word)` → `["bites"] * aggression + ["licks"] * (10 - aggression)`, shown only in "Filling the holes"; `embedding[word]`, `aggression`.
 - **Widgets**:
   - `HuntsLine withLynx` (adds 🐆 at 8); `DieFromEmbedding only="lynx"`.
-  - `DieCard`: "🐶 dog from lesson 7", rule label "rule, from the typed 4", rows rule / "text, counted" / "faces that differ" `4 − 3 = 1`, loss.
   - `EightCounts`: table `animal | hunts/runs die | bites/licks die`, no count labels (reader counts faces); missing die = 10 gray `?` faces. Legend H/R/B/L.
   - `Sweep` inside `<details>` "Remind me: lesson 2's widget".
-  - `TrainSweep only="cat"`: "Try every aggression", bars "loss" over `aggression` 0–10 with the number on top (orange, 0 = thin blue), click a bar → die card "🐱 cat, trying `aggression` = 6" with framed faces and loss `a + b = total`.
-  - `TrainSweep`: "Train all" runs cat, dog, lynx, hamster in turn; kept bar outlined blue, tick "3 kept"; animal buttons "🐶 dog: 3"; "Start over".
-- **Questions**: where the lynx's 8 came from → We typed it in; dog `bites` faces → 4; pet the lynx, counting program writes → nothing: it has no die for this; cat smallest loss → 6; dog smallest loss → 3 and 4; lynx `bites` faces from the rule → 8; hamster `hunts` faces → 2.
-- **Ends with**: "Who / What they did" table (We: rules and the guess; The text: counted dice; Training: found `aggression`; The rules: built missing dice). An LLM keeps only parameters, trains on every next word. Hand-off: "In an LLM, nobody writes rules like `hunt_die`: training finds the rules too … That's a later lesson."
+  - `TrainSweep only="cat"`: "Try every aggression", bars "loss" over `aggression` 0–10 with the number on top (orange, 0 = thin blue; scale 0–16), click a bar → die card "🐱 cat, trying `aggression` = 6" with framed faces, "faces that differ" `a − b = n`, and loss `a + b = total`.
+  - `TrainSweep`: "Train all" runs cat, dog, lynx, hamster in turn; kept bar outlined blue, tick "2 kept"; animal buttons "🐶 dog: 2"; "Start over".
+  - `DieCard`: "🐆 lynx, `aggression` = 8 from training": rule dice vs counted (`?` for bites/licks), "nothing to compare".
+- **Questions**: where the lynx's 8 came from → We typed it in; dog `bites` faces → 2; which dice counting didn't give → the lynx's bites/licks and the hamster's hunts/runs; cat smallest loss → 6; dog smallest loss → 2 and 3; lynx bites more or less than the cat → more; who hunts more, hamster or dog → the dog.
+- **Ends with**: "Who / What they did" table (Lesson 7's loss: picked `aggression`; We: `bite_die` and the guess; The text: counted dice with holes; Training: found `aggression`; The rules: now build every die). 60 sentences → 4 numbers; an LLM keeps only parameters and trains on every next word. Hand-off: "In an LLM, nobody writes rules like `hunt_die`: training finds the rules too … That's a later lesson."
 
 ## Cross-lesson conventions
 - **Reference format**: previous one or two lessons by number only ("like in lesson 4"); older ones with title and a one-line reminder: "like `X` in lesson 1, *Pick a number*: the number we moved until every card showed ✓", "lesson 2, *Let the computer pick*", "lesson 4, *Count what comes next*".

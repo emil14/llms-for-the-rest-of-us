@@ -31,18 +31,19 @@ export const SETS = { lynx: ANIMALS, seven: SEVEN };
 
 // Lesson 8's text: two kinds of sentences. What the animal does (hunts/runs) and what it does
 // when you pet it (bites/licks). The lynx only ever hunts or runs; the hamster only bites or
-// licks. Each count is out of 10. The dog bites a bit more often than it hunts (3 and 4), so no
-// single aggression fits both: 3 and 4 both give loss 1, and training keeps the first, 3.
+// licks. Each count is out of 10. The dog hunts 3 times but bites only 2, so no single
+// aggression fits both: 2 and 3 both give loss 1, and training keeps the first, 2. The typed 4
+// from lesson 7 gives loss 1 + 2 = 3 on this text.
 export const KINDS = [
   { yes: 'hunts', no: 'runs' },
   { yes: 'bites', no: 'licks' },
 ];
-const hamster: Animal = { name: 'hamster', v: [1, 4, 2], icon: '🐹' };
+const hamster: Animal = { name: 'hamster', v: [1, 4, 1], icon: '🐹' };
 export const EIGHT: { a: Animal; counts: (number | undefined)[] }[] = [
   { a: SEVEN[1], counts: [6, 6] },
-  { a: SEVEN[2], counts: [3, 4] },
+  { a: SEVEN[2], counts: [3, 2] },
   { a: SEVEN[0], counts: [8, undefined] },
-  { a: hamster, counts: [undefined, 2] },
+  { a: hamster, counts: [undefined, 1] },
 ];
 const eightSentences = EIGHT.flatMap(({ a, counts }) => counts.flatMap((n, k) => n === undefined ? [] : [
   ...Array(n).fill(`The ${a.name} ${KINDS[k].yes}.`),
