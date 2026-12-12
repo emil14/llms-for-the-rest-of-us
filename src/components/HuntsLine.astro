@@ -2,8 +2,11 @@
 // Lesson 7: one aggression scale, read two ways. Above it, the animals from the text at their
 // aggression, with a calm sheep at 0 and a shark at 10 for reference. Below it, dashed lines
 // lead from 0, 5 and 10 to the dice they build: always runs, half and half, always hunts.
+// Lesson 8 adds the lynx (withLynx) for its recap.
 import { SEVEN } from '../lib/animals';
-const animals = SEVEN.slice(1);
+interface Props { withLynx?: boolean }
+const { withLynx = false } = Astro.props;
+const animals = withLynx ? SEVEN : SEVEN.slice(1);
 const X = (v: number) => 30 + v * 30;
 const AXIS = 74;
 const ticks = Array.from({ length: 11 }, (_, v) => v);

@@ -5,8 +5,9 @@
 // A table shows where each die comes from and its 10 faces. Clicking a row puts that die
 // into a 3D ten-sided die you can turn and roll, once or 100 times.
 import { SETS, TEXT_HUNTS } from '../lib/animals';
-interface Props { set?: keyof typeof SETS; only?: string; source?: 'rule' | 'text' }
-const { set = 'seven', only, source = 'rule' } = Astro.props;
+// fn: the rule's name in the code next to the die (lesson 8 calls it hunt_die).
+interface Props { set?: keyof typeof SETS; only?: string; source?: 'rule' | 'text'; fn?: string }
+const { set = 'seven', only, source = 'rule', fn = 'die_for' } = Astro.props;
 const fromText = source === 'text';
 const animals = SETS[set]
   .map((a, i) => ({ ...a, isNew: i === 0, hunts: fromText ? TEXT_HUNTS[a.name] : a.v[2] }))
@@ -14,7 +15,7 @@ const animals = SETS[set]
 const facesOf = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunts' : 'runs'));
 const first = animals[0];
 const named = (a: { name: string; icon?: string }) => `${a.icon ?? ''} ${a.name}`.trim();
-const call = (name: string) => (fromText ? `dice["${name}"]` : `die_for("${name}")`);
+const call = (name: string) => (fromText ? `dice["${name}"]` : `${fn}("${name}")`);
 ---
 <div class="die-from-embedding" data-animals={JSON.stringify(animals.map((a) => ({ name: a.name, label: named(a), call: call(a.name), faces: facesOf(a.hunts) })))}>
   <table>

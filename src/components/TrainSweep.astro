@@ -1,0 +1,247 @@
+---
+// Lesson 8: training finds each animal's aggression, the way lesson 2's sweep found X.
+// For one animal the program tries every aggression from 0 to 10, builds both dice with the
+// rules, and adds up how many faces they're off from the counted dice: that's the loss.
+// The bars show the loss for each aggression; the table row shows the dice behind it.
+// only="cat": one animal, the reader clicks bars to inspect them, the best bar isn't marked.
+// Without `only`: "Train all" runs every animal in turn and keeps each one's smallest loss.
+import { EIGHT, KINDS } from '../lib/animals';
+interface Props { only?: string }
+const { only } = Astro.props;
+const rows = EIGHT.filter(({ a }) => !only || a.name === only)
+  .map(({ a, counts }) => ({ name: a.name, icon: a.icon ?? '', counts: counts.map((c) => c ?? null) }));
+const single = rows.length === 1;
+const MAX = 14;
+const xs = Array.from({ length: 11 }, (_, x) => x);
+---
+<div class="train-sweep" data-rows={JSON.stringify(rows)} data-kinds={JSON.stringify(KINDS)} data-single={single ? '1' : ''} data-max={MAX}>
+  <div class="buttons">
+    <button type="button" class="widget-button" data-run>{single ? 'Try every aggression' : 'Train all'}</button>
+    <button type="button" class="widget-button" data-reset>Start over</button>
+  </div>
+  <p class="who" data-who></p>
+  <div class="chart">
+    <div class="ytitle">loss</div>
+    <div class="yaxis">{[0, 5, 10].map((y) => <span style={`bottom:${(y / MAX) * 100}%`}>{y}</span>)}</div>
+    <div class="bars">
+      {xs.map((x) => (
+        <button type="button" class="col" data-x={x} aria-label={`aggression ${x}`} disabled>
+          <span class="mark"></span><span class="fill"></span>
+        </button>
+      ))}
+    </div>
+    <div></div>
+    <div class="axis">{xs.map((x) => <span>{x}</span>)}</div>
+    <div></div>
+    <div class="xtitle"><code>aggression</code></div>
+  </div>
+  <p class="status" data-status aria-live="polite"></p>
+  <div class="scroll">
+    <table>
+      <tr>
+        <th>animal</th><th>aggression</th>
+        {KINDS.map((k) => <th><code>{k.yes}</code> die</th>)}
+        <th>loss</th>
+      </tr>
+      {rows.map((r, i) => (
+        <tr data-row={i}>
+          <td>{single ? <span>{r.icon} {r.name}</span> : <button type="button" class="pick" disabled>{r.icon} {r.name}</button>}</td>
+          <td class="agg" data-agg></td>
+          {KINDS.map((_, k) => <td data-kind={k}></td>)}
+          <td class="loss" data-loss></td>
+        </tr>
+      ))}
+    </table>
+  </div>
+  <p class="legend">H = <code>hunts</code>, R = <code>runs</code>, B = <code>bites</code>, L = <code>licks</code>. Each die: the rule's on top, the text's below.</p>
+</div>
+
+<style>
+  .train-sweep { margin: 1.5rem 0; }
+  .buttons { display: flex; flex-wrap: wrap; }
+  .buttons button:disabled { opacity: .5; cursor: default; }
+  .who { margin: .8rem 0 0; font-weight: 600; }
+  .chart { display: grid; grid-template-columns: 2rem 1fr; margin-top: .4rem; font-size: .8rem; color: var(--muted); max-width: 26rem; }
+  .ytitle { grid-column: 1 / 3; margin-bottom: .2rem; }
+  .yaxis { position: relative; }
+  .yaxis span { position: absolute; right: .5rem; transform: translateY(50%); }
+  .bars { display: flex; gap: 3px; height: 110px; border-bottom: 1px solid var(--muted);
+    background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px calc(110px * 5 / 14)); }
+  .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
+    padding: 0; border: 0; background: none; border-radius: 3px 3px 0 0; color: inherit; font: inherit; }
+  .col:not(:disabled) { cursor: pointer; }
+  .col:not(:disabled):hover, .col.now { background: var(--code); }
+  .col.now { outline: 2px solid var(--fg); }
+  .col.best { outline: 2px solid var(--ok); }
+  .mark { font-weight: 700; color: var(--ok); line-height: 1.2; text-align: center; }
+  .fill { width: 100%; height: 0; }
+  .col.m .fill { background: var(--bad); }
+  .col.zero .fill { height: 4px; background: var(--ok); }
+  .axis { display: flex; gap: 3px; }
+  .axis span { flex: 1; text-align: center; }
+  .xtitle { text-align: center; }
+  .status { min-height: 1.6em; margin: .5rem 0 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; margin: .4rem 0 0; font-size: .88rem; }
+  td { vertical-align: middle; padding-right: .5rem; }
+  tr.current td { background: color-mix(in srgb, var(--ok) 10%, transparent); }
+  .agg { font-weight: 700; font-size: 1.1rem; text-align: center; }
+  .loss { white-space: nowrap; }
+  .pick { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 5px; padding: .1rem .3rem; white-space: nowrap; }
+  .pick:not(:disabled) { cursor: pointer; border-color: var(--line); }
+  .pick:not(:disabled):hover { background: var(--code); }
+  .pick:disabled { opacity: 1; }
+  td :global(.pair) { display: grid; grid-template-columns: auto auto; gap: 2px .4rem; align-items: center; }
+  td :global(.pair small) { color: var(--muted); white-space: nowrap; }
+  td :global(.off) { grid-column: 1 / 3; font-size: .8rem; white-space: nowrap; }
+  td :global(.strip) { display: grid; grid-template-columns: repeat(10, .62rem); gap: 1px; }
+  td :global(.strip span) { text-align: center; font: 700 .5rem/.9rem ui-monospace, monospace; border-radius: 2px; border: 1px solid; }
+  td :global(.strip .yes) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
+  td :global(.strip .no) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
+  td :global(.strip.empty span) { border-color: var(--line); background: none; }
+  td :global(.none) { color: var(--muted); font-style: italic; font-size: .8rem; }
+  .legend { margin: .3rem 0 0; font-size: .82rem; color: var(--muted); }
+</style>
+
+<script>
+  type R = { name: string; icon: string; counts: (number | null)[] };
+  type K = { yes: string; no: string };
+
+  document.querySelectorAll<HTMLElement>('.train-sweep').forEach((root) => {
+    const rows: R[] = JSON.parse(root.dataset.rows!);
+    const kinds: K[] = JSON.parse(root.dataset.kinds!);
+    const single = root.dataset.single === '1';
+    const MAX = Number(root.dataset.max);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const runBtn = root.querySelector<HTMLButtonElement>('[data-run]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const cols = [...root.querySelectorAll<HTMLButtonElement>('.col')];
+    const who = root.querySelector<HTMLElement>('[data-who]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const trs = [...root.querySelectorAll<HTMLElement>('tr[data-row]')];
+    const picks = trs.map((tr) => tr.querySelector<HTMLButtonElement>('.pick'));
+
+    const parts = (r: R, a: number) => r.counts.filter((c): c is number => c != null).map((c) => Math.abs(a - c));
+    const lossOf = (r: R, a: number) => parts(r, a).reduce((s, v) => s + v, 0);
+    const lossText = (r: R, a: number) => {
+      const p = parts(r, a);
+      return p.length > 1 ? `${p.join(' + ')} = ${lossOf(r, a)}` : String(p[0]);
+    };
+    const offText = (a: number, c: number) => (a >= c ? `${a} − ${c} = ${a - c}` : `${c} − ${a} = ${c - a}`);
+    const bestOf = (r: R) => {
+      let best = 0;
+      for (let a = 0; a <= 10; a++) if (lossOf(r, a) < lossOf(r, best)) best = a;
+      return best;
+    };
+    const strip = (n: number | null, k: K) => n == null
+      ? `<div class="strip empty">${'<span>&nbsp;</span>'.repeat(10)}</div>`
+      : `<div class="strip">${Array.from({ length: 10 }, (_, j) => j < n
+        ? `<span class="yes">${k.yes[0].toUpperCase()}</span>`
+        : `<span class="no">${k.no[0].toUpperCase()}</span>`).join('')}</div>`;
+
+    let value: (number | null)[], tried: Set<number>[], done: boolean[], shown: number, timer = 0, running = false;
+
+    const renderRow = (i: number) => {
+      const r = rows[i], tr = trs[i], a = value[i];
+      tr.querySelector('[data-agg]')!.textContent = a == null ? '—' : String(a);
+      kinds.forEach((k, kind) => {
+        const c = r.counts[kind];
+        const textPart = c == null
+          ? '<span class="none">not in the text</span><small></small><span class="off none">nothing to compare</span>'
+          : `${strip(c, k)}<small>text: ${c}</small>${a == null ? '' : `<span class="off">off: ${offText(a, c)}</span>`}`;
+        tr.querySelector(`[data-kind="${kind}"]`)!.innerHTML =
+          `<div class="pair">${strip(a, k)}<small>rule: ${a == null ? '—' : a}</small>${textPart}</div>`;
+      });
+      tr.querySelector('[data-loss]')!.textContent = a == null ? '—' : lossText(r, a);
+    };
+
+    const renderBars = (i: number, now: number | null) => {
+      const r = rows[i];
+      who.textContent = `${r.icon} ${r.name}: loss for each aggression`;
+      const best = !single && done[i] ? bestOf(r) : -1;
+      cols.forEach((col, x) => {
+        const has = tried[i].has(x), l = lossOf(r, x);
+        col.classList.toggle('now', x === now);
+        col.classList.toggle('best', x === best);
+        col.classList.toggle('m', has && l > 0);
+        col.classList.toggle('zero', has && l === 0);
+        col.querySelector<HTMLElement>('.fill')!.style.height = has && l > 0 ? `${(l / MAX) * 100}%` : '';
+        col.querySelector<HTMLElement>('.mark')!.textContent = x === best ? '✓' : '';
+        col.disabled = running || !done[i];
+      });
+      trs.forEach((tr, j) => tr.classList.toggle('current', j === i && rows.length > 1));
+    };
+
+    const say = (i: number, a: number) => {
+      status.textContent = `${rows[i].icon} ${rows[i].name}, aggression ${a}: loss ${lossText(rows[i], a)}`;
+    };
+
+    const finish = () => {
+      running = false;
+      runBtn.disabled = true;
+      picks.forEach((p) => p && (p.disabled = false));
+      status.textContent = single
+        ? 'Done. Click any bar to see its dice.'
+        : 'Done: every animal got the aggression with its smallest loss. Click an animal to see its bars.';
+      renderBars(shown, null);
+    };
+
+    // Tries aggression 0..10 for animal i, one at a time, then calls next.
+    const sweep = (i: number, next: () => void) => {
+      shown = i;
+      let x = 0;
+      const tick = () => {
+        tried[i].add(x); value[i] = x;
+        renderRow(i); renderBars(i, x); say(i, x);
+        x++;
+        if (x <= 10) { timer = window.setTimeout(tick, 170); return; }
+        done[i] = true;
+        if (!single) { value[i] = bestOf(rows[i]); renderRow(i); renderBars(i, null); }
+        timer = window.setTimeout(next, single ? 0 : 500);
+      };
+      if (reduce) {
+        for (; x <= 10; x++) tried[i].add(x);
+        done[i] = true;
+        value[i] = single ? 10 : bestOf(rows[i]);
+        renderRow(i); renderBars(i, null);
+        next();
+      } else tick();
+    };
+
+    const runFrom = (i: number) => {
+      if (i === rows.length) { shown = rows.length - 1; finish(); return; }
+      sweep(i, () => runFrom(i + 1));
+    };
+
+    const reset = () => {
+      clearTimeout(timer);
+      running = false;
+      value = rows.map(() => null);
+      tried = rows.map(() => new Set());
+      done = rows.map(() => false);
+      shown = 0;
+      runBtn.disabled = false;
+      picks.forEach((p) => p && (p.disabled = true));
+      rows.forEach((_, i) => renderRow(i));
+      renderBars(0, null);
+      status.textContent = single ? 'Nothing tried yet.' : 'Nothing trained yet.';
+    };
+
+    runBtn.addEventListener('click', () => {
+      reset();
+      running = true;
+      runBtn.disabled = true;
+      runFrom(0);
+    });
+    resetBtn.addEventListener('click', reset);
+    cols.forEach((col, x) => col.addEventListener('click', () => {
+      if (single) { value[shown] = x; renderRow(shown); }
+      renderBars(shown, x); say(shown, x);
+    }));
+    picks.forEach((p, i) => p?.addEventListener('click', () => {
+      shown = i; renderBars(i, null);
+      status.textContent = `${rows[i].icon} ${rows[i].name}: click a bar to see its loss.`;
+    }));
+    reset();
+  });
+</script>
