@@ -2,7 +2,7 @@
 layout: ../../layouts/Lesson.astro
 title: 8. Nobody types them in
 description: "The program finds the embeddings itself, from text, and a word gets a die for sentences it never appeared in."
-published: 2026-12-11
+published: 2026-12-12
 ---
 import Choice from '../../components/Choice.astro';
 import DieCard from '../../components/DieCard.astro';
@@ -45,26 +45,26 @@ Where did that 8 come from?
 
 ## Why not type them in?
 
-Typed numbers can be wrong. Take the dog from the last lesson. Its typed `aggression` was 4, but its die counted in the text had 3 `hunts` faces:
+The rule builds a die from the typed `aggression`, so a wrong number gives a wrong die. Take the dog from the last lesson. We typed `aggression` 4, so the rule gave it 4 `hunts` faces. The text has 3:
 
 <DieCard title="🐶 dog from lesson 7" agg={4} counts={[3]} ruleLabel="rule, from the typed 4" />
 
 One face differs, so the loss is 1. The number we typed doesn't match the text.
 
-And a real LLM has far more numbers. GPT-2, an early LLM, has 50,257 words and word pieces, with 768 numbers each: about 38 million numbers. Nobody could type them. And nobody knows what they should be: in a real LLM, the positions have no names like `aggression`.
+And a real LLM has far more numbers. GPT-2, an early LLM, has about 50k words and word pieces, each with an embedding of 768 numbers: about 38 million numbers. Nobody could type them. And nobody knows what they should be: in a real LLM, the positions have no names like `aggression`.
 
 So an LLM finds its embeddings in text. Let's see how.
 
 ## A text with holes
 
-Here is a new text. It has two kinds of sentences: what an animal does (`hunts` or `runs`) and what it does when you pet it (`bites` or `licks`). Like in lesson 7, it's simple on purpose; a real LLM reads billions of words.
+Here is a new text. It has two kinds of sentences: what an animal does (`hunts` or `runs`) and what it does when you pet it (`bites` or `licks`). Like in lesson 7, it's simple on purpose. A real LLM reads far more: GPT-2 read about 8 million web pages.
 
 <details>
 <summary>Show the whole text, 60 sentences</summary>
 <pre class="wrap">{EIGHT_TEXT}</pre>
 </details>
 
-The program counts, like in lesson 4. Now each animal has two dice: a `hunts/runs` die and a `bites/licks` die.
+The program gets dice the first way: it counts, like in lesson 4. Now each animal has two dice: a `hunts/runs` die and a `bites/licks` die.
 
 <EightCounts />
 
@@ -87,7 +87,7 @@ You pet the lynx. What can the counting program write next?
 <Choice
   options={["bites or licks", "only licks", "nothing: it has no die for this"]}
   answer="nothing: it has no die for this"
-  why="The text has no sentences about petting the lynx, so there's nothing to count. Its `bites/licks` die is all question marks."
+  why="The text has no sentences about petting the lynx, so there's nothing to count. Its `bites/licks` die is all question marks. Lesson 6 would borrow the cat's die here, and lesson 7 showed the problem: the lynx would get a copy and its own embedding would be thrown away."
   hint="Look at the `lynx` row, `bites/licks` die."
 />
 
@@ -99,28 +99,35 @@ You pet the lynx. What can the counting program write next?
 
 Could the program decide that the lynx never bites? That would be wrong: lynxes do bite. The text just doesn't mention it. No text mentions everything. People ask an LLM about things nobody has ever written, so most of what it writes is new. If everything it hadn't read were impossible, it could only repeat its text.
 
-But the text does say something about the lynx: it hunts 8 times out of 10. It's aggressive, and an aggressive animal bites more often. So the plan:
+But the text does say something about the lynx: it hunts 8 times out of 10. Let's guess that an aggressive animal also bites more often. Then the `hunts` sentences tell us about biting too. That's our guess, not something the text says; we build it into the rules.
 
-1. Find each animal's `aggression` from the sentences the text has.
+The plan:
+
+1. Erase the typed `aggression` values and find them from the text.
 2. Build the missing dice from `aggression` with rules.
 
-A second rule builds the `bites/licks` die. It also reads `aggression`: a more aggressive animal bites more often.
+## Erase the typed numbers
 
-```python
-def bite_die(word):
-    _, _, aggression = embedding[word]  # skip size and speed
-    return ["bites"] * aggression + ["licks"] * (10 - aggression)
-```
+Lesson 7 used numbers we typed. Now the program starts without them:
 
-We wrote both rules ourselves. In an LLM, training finds the rules too; that's a later lesson. Both rules read only `aggression`, so of the three numbers in the embedding we only look along one line: the aggression scale above.
+| animal | `aggression` typed in lesson 7 | now |
+| --- | --- | --- |
+| 🐱 cat | 6 | `?` |
+| 🐶 dog | 4 | `?` |
+| 🐆 lynx | 8 | `?` |
+| 🐹 hamster | not in lesson 7 | `?` |
 
 ## Try every aggression
+
+Two rules read `aggression`. `hunt_die` from lesson 7 builds the `hunts/runs` die; there, the loss chose `aggression` for it. A second rule, `bite_die`, works the same way for the other die: `aggression` faces `bites`, the rest `licks`. We decided ourselves that it reads `aggression` too: that's the guess above.
 
 How does the program find `aggression` from the text? For one animal:
 
 1. Try every `aggression` from 0 to 10.
 2. For each, build both dice with the rules, and count the faces that differ from the counted dice. Their sum is the **loss**: how far the rules' dice are from the text.
 3. Keep the `aggression` with the smallest loss.
+
+Lesson 7 added up the loss over all animals. Each animal's `aggression` changes only its own dice, so the program can find them one animal at a time.
 
 It's lesson 2, *Let the computer pick*, again: there the computer tried every `X` and kept the one with the fewest mistakes.
 
@@ -169,9 +176,24 @@ That's training. For each animal, the program did four simple things:
 3. Compared them with the dice counted in the text.
 4. Kept the `aggression` whose dice came closest.
 
-Nobody told it the numbers. The cat got 6 and the lynx 8, the same as the made-up numbers in lesson 7. The dog got 3.
+Nobody typed these numbers:
+
+| animal | `aggression` typed in lesson 7 | found by training |
+| --- | --- | --- |
+| 🐱 cat | 6 | 6 |
+| 🐶 dog | 4 | 3 |
+| 🐆 lynx | 8 | 8 |
+| 🐹 hamster | not in lesson 7 | 2 |
 
 ## Filling the holes
+
+Now the second step of the plan: build the missing dice. Here is `bite_die`:
+
+```python
+def bite_die(word):
+    _, _, aggression = embedding[word]  # the aggression training found
+    return ["bites"] * aggression + ["licks"] * (10 - aggression)
+```
 
 Training gave the lynx `aggression` 8, because with 8 its `hunts/runs` die is closest to the one counted in the text.
 
@@ -203,15 +225,16 @@ The text was needed only for training. After training, the rules need only the e
 
 | Who | What they did |
 | --- | --- |
-| We | wrote the rules: which number they read, and that more `aggression` means more `hunts` and more `bites` |
-| The text | gave the counted dice: the right answers |
+| We | wrote the rules: which number they read, and our guess that more `aggression` means more `hunts` and more `bites` |
+| The text | gave the counted dice: the right answers. Some dice were missing. |
 | Training | found each animal's `aggression`: the one whose dice came closest to the text |
+| The rules | built the missing dice from `aggression` |
 
 - Embeddings are **parameters**, like `X` in lesson 1, *Pick a number*: the number we moved until every card showed ✓. Training changes parameters to make the loss smaller.
 - One number served two rules. The `hunts` sentences gave the lynx a `bites/licks` die, and the `bites` sentences gave the hamster a `hunts/runs` die. Counting can't fill those holes.
 - The loss doesn't have to be 0. The dog's text doesn't fit one number, and training keeps the smallest loss it can get.
-- From 60 sentences, the program kept 4 numbers. That's all it knows about the text. An LLM is the same: it keeps no text, only parameters.
-- An LLM trains on every word of its text: its rules give a die for the next word, the text shows which word actually came next, and the loss says how far off the die was.
-- In an LLM, people write only the shape of the rules; training finds the numbers inside them too. How it does that for billions of parameters without trying every value is a later lesson.
+- From 60 sentences, training kept 4 numbers: one `aggression` for each of the 4 animals. That's all it knows about the text. An LLM is the same: it keeps no text, only parameters.
+- An LLM trains on every word of its text: its rules give a die for the next word, the text shows which word actually came next, and the loss says how far the die was from it.
+- Here we wrote the rules and decided which number they read. In an LLM, nobody writes rules like `hunt_die`: training finds the rules too, not only the embeddings. That's a later lesson.
 
 </Step>

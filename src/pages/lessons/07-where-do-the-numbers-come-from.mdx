@@ -118,7 +118,7 @@ def hunt_die(word):
     return ["hunts"] * n + ["runs"] * (10 - n)
 ```
 
-Which number goes in the gap? We try each one and check it against the right answers: the counted dice, like the right answers in lesson 3. Nobody labeled them; they came from counting. The rule doesn't have to match them exactly, just as closely as possible. So for each animal we count how many faces it's off, and add them up. That total is the rule's **loss**, like the number of mistakes in lesson 2: the smaller, the better.
+Which number goes in the gap? We try each one and check it against the right answers: the counted dice, like the right answers in lesson 3. Nobody labeled them; they came from counting. The rule doesn't have to match them exactly, just as closely as possible. So for each animal we count how many faces differ, and add them up. That total is the rule's **loss**, like the number of mistakes in lesson 2: the smaller, the better.
 
 <PickNumber />
 
@@ -127,7 +127,7 @@ Which number gives the smallest loss?
 <Choice
   options={["size", "speed", "aggression"]}
   answer="aggression"
-  why="Loss 1, the smallest. It isn't 0: the rule's `dog` die is one face off. We don't need 0, only the smallest loss, like picking `X` in lesson 2."
+  why="Loss 1, the smallest. It isn't 0: on the `dog` die, one face differs. We don't need 0, only the smallest loss, like picking `X` in lesson 2."
   hint="Click all three buttons and compare the losses under the table."
 />
 

@@ -1,11 +1,11 @@
 ---
 // Lesson 7: the reader picks which number of the embedding the rule uses as `n`.
 // For each animal from the text, the table shows the die the rule builds, the die counted
-// in the text, and how many faces they're off by. The total is the mismatch to compare.
+// in the text, and how many faces differ (framed on both strips, like lesson 8's die card).
+// The total is the loss.
 import { FEATURES, SEVEN, TEXT_HUNTS } from '../lib/animals';
 const animals = SEVEN.filter((a) => TEXT_HUNTS[a.name] !== undefined)
   .map((a) => ({ name: a.name, icon: a.icon, v: a.v, text: TEXT_HUNTS[a.name] }));
-const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunts' : 'runs'));
 ---
 <div class="pick-number" data-animals={JSON.stringify(animals)}>
   <p class="ask">Which number of the embedding should be <code>n</code>?</p>
@@ -14,14 +14,14 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
   </div>
   <pre class="calc"><code>n = <span data-feature>{FEATURES[0]}</span></code></pre>
   <table>
-    <tr><th>animal</th><th>embedding</th><th>die from the rule</th><th>die counted in the text</th><th>faces off</th></tr>
+    <tr><th>animal</th><th>embedding</th><th>die from the rule</th><th>die counted in the text</th><th>faces that differ</th></tr>
     {animals.map((a) => (
       <tr data-name={a.name}>
         <td>{a.icon} {a.name}</td>
         <td><code data-embedding></code></td>
-        <td><div class="strip" data-rule></div><small data-rule-label></small></td>
+        <td><div data-rule></div><small data-rule-label></small></td>
         <td>
-          <div class="strip">{strip(a.text).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}</div>
+          <div data-text></div>
           <small>{a.text} × <code>hunts</code></small>
         </td>
         <td data-off></td>
@@ -40,12 +40,6 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
   .calc { margin: .6rem 0 0; }
   table { width: 100%; margin: .5rem 0 0; font-size: .92rem; }
   td { vertical-align: middle; padding-right: .6rem; }
-  .strip { display: grid; grid-template-columns: repeat(10, .95rem); gap: 2px; }
-  .strip :global(span) {
-    text-align: center; font: 700 .6rem/1.1rem ui-monospace, monospace; border-radius: 3px; border: 1px solid;
-  }
-  .strip :global(.hunts) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
-  .strip :global(.runs) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
   small { color: var(--muted); }
   .total { margin: .7rem 0 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; font-size: 1.05rem; }
   .total :global(b) { font-size: 1.2rem; }
@@ -53,13 +47,12 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
 </style>
 
 <script>
-  import { FEATURES } from '../lib/animals';
+  import { FEATURES, KINDS } from '../lib/animals';
+  import { stripHTML } from '../lib/dieCard';
 
   document.querySelectorAll<HTMLElement>('.pick-number').forEach((root) => {
     const animals: { name: string; v: number[]; text: number }[] = JSON.parse(root.dataset.animals!);
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-index]')];
-    const faces = (n: number) =>
-      Array.from({ length: 10 }, (_, i) => (i < n ? '<span class="hunts">H</span>' : '<span class="runs">R</span>')).join('');
 
     const show = (index: number) => {
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.index) === index)));
@@ -72,7 +65,8 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
         offs.push(off);
         row.querySelector('[data-embedding]')!.innerHTML =
           `[${a.v.map((x, i) => (i === index ? `<b>${x}</b>` : String(x))).join(', ')}]`;
-        row.querySelector('[data-rule]')!.innerHTML = faces(n);
+        row.querySelector('[data-rule]')!.innerHTML = stripHTML(n, KINDS[0], a.text);
+        row.querySelector('[data-text]')!.innerHTML = stripHTML(a.text, KINDS[0], n);
         row.querySelector('[data-rule-label]')!.innerHTML = `${n} × <code>hunts</code>`;
         const [hi, lo] = n >= a.text ? [n, a.text] : [a.text, n];
         row.querySelector('[data-off]')!.textContent = `${hi} − ${lo} = ${off}${off === 0 ? ' ✓' : ''}`;

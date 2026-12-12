@@ -22,6 +22,10 @@ Mix short, medium, and long lessons. Use lesson 1 as a short reference and lesso
 
 Don't ask questions whose answer is written right next to them; ask what the reader has to find in a widget. Just before asking about a value, remind why it came out that way. Show missing data visually (e.g. `?` faces), not with labels. Don't make every example fit perfectly: somewhere show a loss above 0, so 0 doesn't look like the norm. Explain a code idiom (like `["hunts"] * 3`) once or twice at most. In widgets, make whole rows and cards clickable, not only small buttons.
 
+Who decides what is the question Emil asks most. For every mechanism, say who sets each part (we, the text, training) at the point where it's used, and mark our assumptions as guesses, not facts about the world. When values are reset or replaced (typed embeddings erased before training), show the before and after, e.g. a table with `?`; Emil reads like a programmer and wants to see the state change. Introduce code where it's used, not earlier. When a count appears ("4 numbers"), say what was counted ("one per animal"). When a new problem echoes an earlier fix (borrowing in lesson 6), refer to it. Don't tease later topics the reader has no question about yet (e.g. optimization).
+
+Show the same computation the same way in every lesson: same labels, same component (`src/lib/dieCard.ts` for rule-vs-text dice and faces that differ). For scale, use GPT-2 with rounded numbers (~50k tokens, 768 numbers per embedding, ~8 million web pages) and the ML terms already introduced.
+
 The book is a living draft. When renaming a function, term or widget label, grep `src/pages/lessons` and `src/components` and rename it in every lesson; never explain the rename in the text.
 
 Every reply that reports an update includes a direct, clickable link to what changed, even if the link was already shared or the page is already open: the page on the Harness dev server (`http://localhost:4322`) for local changes, the page on `https://emil14.github.io/llms-for-the-rest-of-us/` after a deploy, and the draft or post itself for anything published elsewhere.

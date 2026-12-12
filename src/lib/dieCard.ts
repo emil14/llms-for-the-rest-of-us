@@ -35,6 +35,6 @@ export const cardHTML = ({ title, agg, counts, kinds, ruleLabel }: {
     <tr><th>text, counted</th>${kinds.map((k, i) => `<td>${stripHTML(counts[i], k, agg)}</td>`).join('')}<td></td></tr>
     <tr class="dc-off"><th>faces that differ</th>${counts.map((c) => c == null
       ? '<td class="dc-none">nothing to compare</td>'
-      : `<td><b>${Math.abs(agg - c)}</b></td>`).join('')}<td class="dc-loss">loss <code>${lossText(agg, counts)}</code></td></tr>
+      : `<td>${Math.max(agg, c)} − ${Math.min(agg, c)} = <b>${Math.abs(agg - c)}</b></td>`).join('')}<td class="dc-loss">loss <code>${lossText(agg, counts)}</code></td></tr>
   </table></div>
 </div>`;
