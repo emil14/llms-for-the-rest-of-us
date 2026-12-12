@@ -1,7 +1,7 @@
 // Lesson 8: a card that compares the dice a rule builds from one aggression with the dice
 // counted in the text. Rows: the rule's dice, the counted dice, how many faces differ.
 // Faces that differ get a frame on both strips, so "faces that differ" is the number of frames.
-// A die the text doesn't have is drawn with dashed "?" faces. Used at build time (DieCard)
+// A die the text doesn't have is drawn with gray "?" faces. Used at build time (DieCard)
 // and in the browser (TrainSweep), so it returns plain HTML strings; styles are in global.css.
 export type Kind = { yes: string; no: string };
 

@@ -1,4 +1,4 @@
-// Toy data for lessons 6–7. Each animal has three numbers, 0 to 10.
+// Toy data for lessons 6–8. Each animal has three numbers, 0 to 10.
 // The first animal in a set is the new word; the program has a die for each of the others.
 export const FEATURES = ['size', 'speed', 'aggression'];
 
