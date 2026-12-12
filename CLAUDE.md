@@ -8,6 +8,8 @@ Once a lesson introduces an ML term (embedding, vector, loss, parameter, samplin
 
 Bring back the relevant piece of a previous widget when a new example builds on it. When a widget shows several numbers, name the source the question uses.
 
+Before a new mechanism, show on a concrete case what goes wrong with the previous one and what that costs, so the new step answers a question the reader already has ("why not just borrow the die?", "why not just count?"). When people write part of a solution, say which part they write and which part the data fills in (a rule with a gap). Don't write lines that sound like the opposite of what the page does ("we don't guess" right before trying every option). Toy data is fine: say once that it's simple on purpose and that a real LLM reads far more. Before a procedure of several steps, give a short numbered plan; readers come back days later and lose the thread. When a lesson simplifies, say plainly how an LLM differs. When a widget computes a loss, show the arithmetic (`6 − 3 = 3`, `3 + 2 = 5`), not only the total. Lesson 7 is the ceiling for density: no lesson heavier than it.
+
 Keep snippets focused on the idea. Use literal inputs when setup syntax would get in the way. Show a second input when one could make a general rule look like a special case.
 
 Animate computations step by step when motion helps readers follow the changes. Keep the steps readable with reduced motion.
@@ -17,3 +19,13 @@ Mix short, medium, and long lessons. Use lesson 1 as a short reference and lesso
 Every reply that reports an update includes a direct, clickable link to what changed, even if the link was already shared or the page is already open: the page on the Harness dev server (`http://localhost:4322`) for local changes, the page on `https://emil14.github.io/llms-for-the-rest-of-us/` after a deploy, and the draft or post itself for anything published elsewhere.
 
 Each lesson has `description` (one plain line) and `published` (the date it goes live) in its frontmatter; the RSS feed at `/rss.xml` uses both.
+
+## Reviews and workflow
+
+Emil reviews a lesson by quoting lines and commenting, often through voice transcription, so read for intent. Fix every point. If a comment questions the lesson's structure, first propose the new structure top-down as a widget and get approval, then rewrite. A lesson goes live only after Emil approves it; until then it stays on the branch (or in `src/drafts/`, which isn't built).
+
+- Dev server: `npx astro dev --port 4322` from the worktree; it keeps running in the background. If localhost shows stale content or the live site, restart it. If `node_modules` is missing, symlink it to `/Users/emil/projects/llm-under-the-hood/node_modules` and never commit it.
+- Deploy: commit on the branch, then `git worktree add --detach /tmp/llm-deploy origin/master`, cherry-pick the commits, `git push origin HEAD:master`, remove the worktree, and check the live page once GitHub Pages rebuilds. Never push the whole branch: it carries commits that must not reach master (e.g. d779171).
+- Testing in the Harness browser marks lessons complete in localStorage (`solved:/lessons/<slug>/`), which opens every step when Emil reads the page. Remove the keys your tests set; leave the ones Emil set himself.
+- The safety hook blocks file writes through shell redirects and heredocs; edit files with the Edit and Write tools.
+- Promotion and crossposting run in a separate chat; lesson chats only write lessons.
