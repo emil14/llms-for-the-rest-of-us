@@ -31,8 +31,8 @@ export const SETS = { lynx: ANIMALS, seven: SEVEN };
 
 // Lesson 8's text: two kinds of sentences. What the animal does (hunts/runs) and what it does
 // when you pet it (bites/licks). The lynx only ever hunts or runs; the hamster only bites or
-// licks. Each count is out of 10. Every count fits one aggression exactly, so training ends
-// at loss 0: cat 6 and lynx 8 as typed in lesson 6, dog 3 instead of the typed 4.
+// licks. Each count is out of 10. The dog bites a bit more often than it hunts (3 and 4), so no
+// single aggression fits both: 3 and 4 both give loss 1, and training keeps the first, 3.
 export const KINDS = [
   { yes: 'hunts', no: 'runs' },
   { yes: 'bites', no: 'licks' },
@@ -40,7 +40,7 @@ export const KINDS = [
 const hamster: Animal = { name: 'hamster', v: [1, 4, 2], icon: '🐹' };
 export const EIGHT: { a: Animal; counts: (number | undefined)[] }[] = [
   { a: SEVEN[1], counts: [6, 6] },
-  { a: SEVEN[2], counts: [3, 3] },
+  { a: SEVEN[2], counts: [3, 4] },
   { a: SEVEN[0], counts: [8, undefined] },
   { a: hamster, counts: [undefined, 2] },
 ];

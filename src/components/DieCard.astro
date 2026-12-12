@@ -1,0 +1,10 @@
+---
+// Lesson 8: a fixed rule-vs-text card (see src/lib/dieCard.ts), e.g. lesson 7's dog with the
+// typed aggression 4 against its counted hunts/runs die.
+import { KINDS } from '../lib/animals';
+import { cardHTML } from '../lib/dieCard';
+interface Props { title: string; agg: number; counts: (number | null)[]; ruleLabel?: string }
+const { title, agg, counts, ruleLabel } = Astro.props;
+const html = cardHTML({ title, agg, counts, kinds: KINDS.slice(0, counts.length), ruleLabel });
+---
+<Fragment set:html={html} />

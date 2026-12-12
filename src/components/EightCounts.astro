@@ -1,37 +1,31 @@
 ---
-// Lesson 8: the dice the program counts in the text. Two kinds of sentences, so two dice
-// per animal. The lynx never bites or licks in the text, so it has no counted bites die.
+// Lesson 8: the dice the program counts in the text. Two kinds of sentences, so two dice per
+// animal. Where the text has no sentences of a kind, the die is drawn with dashed "?" faces.
+// No "6 × hunts" labels: readers count the faces themselves.
 import { EIGHT, KINDS } from '../lib/animals';
-const strip = (n: number, k: number) =>
-  Array.from({ length: 10 }, (_, i) => (i < n ? ['yes', KINDS[k].yes[0].toUpperCase()] : ['no', KINDS[k].no[0].toUpperCase()]));
+import { stripHTML } from '../lib/dieCard';
 ---
 <div class="eight-counts">
-  <table>
-    <tr><th>animal</th>{KINDS.map((k) => <th><code>{k.yes}</code> or <code>{k.no}</code></th>)}</tr>
-    {EIGHT.map(({ a, counts }) => (
-      <tr>
-        <td>{a.icon} {a.name}</td>
-        {counts.map((n, k) => n === undefined
-          ? <td class="none">not in the text</td>
-          : <td>
-              <div class="strip">{strip(n, k).map(([c, l]) => <span class={c}>{l}</span>)}</div>
-              <small>{n} × <code>{KINDS[k].yes}</code>, {10 - n} × <code>{KINDS[k].no}</code></small>
-            </td>)}
-      </tr>
-    ))}
-  </table>
-  <p class="legend">H = hunts, R = runs, B = bites, L = licks.</p>
+  <div class="scroll">
+    <table>
+      <tr><th>animal</th>{KINDS.map((k) => <th><code>{k.yes}/{k.no}</code> die</th>)}</tr>
+      {EIGHT.map(({ a, counts }) => (
+        <tr>
+          <td>{a.icon} {a.name}</td>
+          {counts.map((n, k) => <td set:html={stripHTML(n ?? null, KINDS[k])} />)}
+        </tr>
+      ))}
+    </table>
+  </div>
+  <p class="legend">H = <code>hunts</code>, R = <code>runs</code>, B = <code>bites</code>, L = <code>licks</code>. <span class="q-face">?</span> = not in the text.</p>
 </div>
 
 <style>
   .eight-counts { margin: 1.5rem 0; }
-  table { width: 100%; margin: 0; font-size: .92rem; }
-  td { vertical-align: middle; padding-right: .6rem; }
-  .none { color: var(--muted); font-style: italic; }
-  .strip { display: grid; grid-template-columns: repeat(10, .95rem); gap: 2px; }
-  .strip span { text-align: center; font: 700 .6rem/1.1rem ui-monospace, monospace; border-radius: 3px; border: 1px solid; }
-  .strip .yes { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
-  .strip .no { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
-  small, .legend { color: var(--muted); }
-  .legend { margin: .3rem 0 0; font-size: .85rem; }
+  .scroll { overflow-x: auto; }
+  table { margin: 0; font-size: .92rem; }
+  td { vertical-align: middle; padding-right: 1rem; white-space: nowrap; }
+  .legend { margin: .3rem 0 0; font-size: .85rem; color: var(--muted); }
+  .q-face { display: inline-block; width: .8rem; text-align: center; font: 700 .58rem/1.05rem ui-monospace, monospace;
+    border: 1px solid var(--line); background: var(--code); border-radius: 3px; vertical-align: middle; }
 </style>

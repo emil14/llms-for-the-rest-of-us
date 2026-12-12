@@ -1,10 +1,11 @@
 ---
 // Lesson 8: training finds each animal's aggression, the way lesson 2's sweep found X.
 // For one animal the program tries every aggression from 0 to 10, builds both dice with the
-// rules, and adds up how many faces they're off from the counted dice: that's the loss.
-// The bars show the loss for each aggression; the table row shows the dice behind it.
-// only="cat": one animal, the reader clicks bars to inspect them, the best bar isn't marked.
-// Without `only`: "Train all" runs every animal in turn and keeps each one's smallest loss.
+// rules, and counts the faces that differ from the counted dice: that sum is the loss.
+// The bars show the loss for each aggression (number on top); the card below shows the dice
+// behind the current bar. only="cat": one animal; the reader clicks bars to inspect them.
+// Without `only`: "Train all" runs every animal in turn, keeps the first aggression with the
+// smallest loss ("kept" under the bar), and a row of buttons shows each animal's result.
 import { EIGHT, KINDS } from '../lib/animals';
 interface Props { only?: string }
 const { only } = Astro.props;
@@ -19,6 +20,11 @@ const xs = Array.from({ length: 11 }, (_, x) => x);
     <button type="button" class="widget-button" data-run>{single ? 'Try every aggression' : 'Train all'}</button>
     <button type="button" class="widget-button" data-reset>Start over</button>
   </div>
+  {!single && (
+    <div class="animals">
+      {rows.map((r, i) => <button type="button" class="animal" data-animal={i} disabled></button>)}
+    </div>
+  )}
   <p class="who" data-who></p>
   <div class="chart">
     <div class="ytitle">loss</div>
@@ -26,184 +32,151 @@ const xs = Array.from({ length: 11 }, (_, x) => x);
     <div class="bars">
       {xs.map((x) => (
         <button type="button" class="col" data-x={x} aria-label={`aggression ${x}`} disabled>
-          <span class="mark"></span><span class="fill"></span>
+          <span class="num"></span><span class="fill"></span>
         </button>
       ))}
     </div>
     <div></div>
-    <div class="axis">{xs.map((x) => <span>{x}</span>)}</div>
+    <div class="axis">{xs.map((x) => <span data-tick={x}>{x}</span>)}</div>
     <div></div>
     <div class="xtitle"><code>aggression</code></div>
   </div>
   <p class="status" data-status aria-live="polite"></p>
-  <div class="scroll">
-    <table>
-      <tr>
-        <th>animal</th><th>aggression</th>
-        {KINDS.map((k) => <th><code>{k.yes}</code> die</th>)}
-        <th>loss</th>
-      </tr>
-      {rows.map((r, i) => (
-        <tr data-row={i}>
-          <td>{single ? <span>{r.icon} {r.name}</span> : <button type="button" class="pick" disabled>{r.icon} {r.name}</button>}</td>
-          <td class="agg" data-agg></td>
-          {KINDS.map((_, k) => <td data-kind={k}></td>)}
-          <td class="loss" data-loss></td>
-        </tr>
-      ))}
-    </table>
-  </div>
-  <p class="legend">H = <code>hunts</code>, R = <code>runs</code>, B = <code>bites</code>, L = <code>licks</code>. Each die: the rule's on top, the text's below.</p>
+  <div data-card></div>
 </div>
 
 <style>
   .train-sweep { margin: 1.5rem 0; }
   .buttons { display: flex; flex-wrap: wrap; }
   .buttons button:disabled { opacity: .5; cursor: default; }
+  .animals { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+  .animal { font: inherit; font-size: .9rem; color: inherit; background: none; border: 1px solid var(--line);
+    border-radius: 6px; padding: .2rem .6rem; }
+  .animal:disabled { cursor: default; }
+  .animal:not(:disabled) { cursor: pointer; }
+  .animal:not(:disabled):hover { background: var(--code); }
+  .animal.ahead { color: var(--muted); }
+  .animal.current { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
   .who { margin: .8rem 0 0; font-weight: 600; }
   .chart { display: grid; grid-template-columns: 2rem 1fr; margin-top: .4rem; font-size: .8rem; color: var(--muted); max-width: 26rem; }
   .ytitle { grid-column: 1 / 3; margin-bottom: .2rem; }
   .yaxis { position: relative; }
   .yaxis span { position: absolute; right: .5rem; transform: translateY(50%); }
-  .bars { display: flex; gap: 3px; height: 110px; border-bottom: 1px solid var(--muted);
-    background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px calc(110px * 5 / 14)); }
+  .bars { display: flex; gap: 3px; height: 120px; border-bottom: 1px solid var(--muted);
+    background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px calc(120px * 5 / 14)); }
   .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
-    padding: 0; border: 0; background: none; border-radius: 3px 3px 0 0; color: inherit; font: inherit; }
+    padding: 0; border: 0; background: none; border-radius: 3px 3px 0 0; color: var(--fg); font: inherit; }
   .col:not(:disabled) { cursor: pointer; }
   .col:not(:disabled):hover, .col.now { background: var(--code); }
   .col.now { outline: 2px solid var(--fg); }
-  .col.best { outline: 2px solid var(--ok); }
-  .mark { font-weight: 700; color: var(--ok); line-height: 1.2; text-align: center; }
+  .col.kept { outline: 2px solid var(--ok); }
+  .num { font-size: .72rem; line-height: 1.3; text-align: center; }
   .fill { width: 100%; height: 0; }
   .col.m .fill { background: var(--bad); }
   .col.zero .fill { height: 4px; background: var(--ok); }
   .axis { display: flex; gap: 3px; }
   .axis span { flex: 1; text-align: center; }
+  .axis span.kept { color: var(--ok); font-weight: 700; }
   .xtitle { text-align: center; }
   .status { min-height: 1.6em; margin: .5rem 0 0; }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; margin: .4rem 0 0; font-size: .88rem; }
-  td { vertical-align: middle; padding-right: .5rem; }
-  tr.current td { background: color-mix(in srgb, var(--ok) 10%, transparent); }
-  .agg { font-weight: 700; font-size: 1.1rem; text-align: center; }
-  .loss { white-space: nowrap; }
-  .pick { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 5px; padding: .1rem .3rem; white-space: nowrap; }
-  .pick:not(:disabled) { cursor: pointer; border-color: var(--line); }
-  .pick:not(:disabled):hover { background: var(--code); }
-  .pick:disabled { opacity: 1; }
-  td :global(.pair) { display: grid; grid-template-columns: auto auto; gap: 2px .4rem; align-items: center; }
-  td :global(.pair small) { color: var(--muted); white-space: nowrap; }
-  td :global(.off) { grid-column: 1 / 3; font-size: .8rem; white-space: nowrap; }
-  td :global(.strip) { display: grid; grid-template-columns: repeat(10, .62rem); gap: 1px; }
-  td :global(.strip span) { text-align: center; font: 700 .5rem/.9rem ui-monospace, monospace; border-radius: 2px; border: 1px solid; }
-  td :global(.strip .yes) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
-  td :global(.strip .no) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
-  td :global(.strip.empty span) { border-color: var(--line); background: none; }
-  td :global(.none) { color: var(--muted); font-style: italic; font-size: .8rem; }
-  .legend { margin: .3rem 0 0; font-size: .82rem; color: var(--muted); }
 </style>
 
 <script>
+  import { cardHTML, lossParts, type Kind } from '../lib/dieCard';
   type R = { name: string; icon: string; counts: (number | null)[] };
-  type K = { yes: string; no: string };
 
   document.querySelectorAll<HTMLElement>('.train-sweep').forEach((root) => {
     const rows: R[] = JSON.parse(root.dataset.rows!);
-    const kinds: K[] = JSON.parse(root.dataset.kinds!);
+    const kinds: Kind[] = JSON.parse(root.dataset.kinds!);
     const single = root.dataset.single === '1';
     const MAX = Number(root.dataset.max);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const runBtn = root.querySelector<HTMLButtonElement>('[data-run]')!;
     const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset]')!;
     const cols = [...root.querySelectorAll<HTMLButtonElement>('.col')];
+    const ticks = [...root.querySelectorAll<HTMLElement>('[data-tick]')];
+    const animalBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-animal]')];
     const who = root.querySelector<HTMLElement>('[data-who]')!;
     const status = root.querySelector<HTMLElement>('[data-status]')!;
-    const trs = [...root.querySelectorAll<HTMLElement>('tr[data-row]')];
-    const picks = trs.map((tr) => tr.querySelector<HTMLButtonElement>('.pick'));
+    const card = root.querySelector<HTMLElement>('[data-card]')!;
 
-    const parts = (r: R, a: number) => r.counts.filter((c): c is number => c != null).map((c) => Math.abs(a - c));
-    const lossOf = (r: R, a: number) => parts(r, a).reduce((s, v) => s + v, 0);
-    const lossText = (r: R, a: number) => {
-      const p = parts(r, a);
-      return p.length > 1 ? `${p.join(' + ')} = ${lossOf(r, a)}` : String(p[0]);
-    };
-    const offText = (a: number, c: number) => (a >= c ? `${a} − ${c} = ${a - c}` : `${c} − ${a} = ${c - a}`);
-    const bestOf = (r: R) => {
+    const lossOf = (r: R, a: number) => lossParts(a, r.counts).reduce((s, v) => s + v, 0);
+    // The first aggression with the smallest loss, trying 0, 1, ..., 10 in order.
+    const keptOf = (r: R) => {
       let best = 0;
-      for (let a = 0; a <= 10; a++) if (lossOf(r, a) < lossOf(r, best)) best = a;
+      for (let a = 1; a <= 10; a++) if (lossOf(r, a) < lossOf(r, best)) best = a;
       return best;
     };
-    const strip = (n: number | null, k: K) => n == null
-      ? `<div class="strip empty">${'<span>&nbsp;</span>'.repeat(10)}</div>`
-      : `<div class="strip">${Array.from({ length: 10 }, (_, j) => j < n
-        ? `<span class="yes">${k.yes[0].toUpperCase()}</span>`
-        : `<span class="no">${k.no[0].toUpperCase()}</span>`).join('')}</div>`;
 
-    let value: (number | null)[], tried: Set<number>[], done: boolean[], shown: number, timer = 0, running = false;
+    let tried: Set<number>[], done: boolean[], kept: (number | null)[], shown: number, current: number, timer = 0, running = false;
 
-    const renderRow = (i: number) => {
-      const r = rows[i], tr = trs[i], a = value[i];
-      tr.querySelector('[data-agg]')!.textContent = a == null ? '—' : String(a);
-      kinds.forEach((k, kind) => {
-        const c = r.counts[kind];
-        const textPart = c == null
-          ? '<span class="none">not in the text</span><small></small><span class="off none">nothing to compare</span>'
-          : `${strip(c, k)}<small>text: ${c}</small>${a == null ? '' : `<span class="off">off: ${offText(a, c)}</span>`}`;
-        tr.querySelector(`[data-kind="${kind}"]`)!.innerHTML =
-          `<div class="pair">${strip(a, k)}<small>rule: ${a == null ? '—' : a}</small>${textPart}</div>`;
-      });
-      tr.querySelector('[data-loss]')!.textContent = a == null ? '—' : lossText(r, a);
+    const showCard = (i: number, a: number | null, word = 'trying') => {
+      const r = rows[i];
+      card.innerHTML = a == null ? '' : cardHTML({ title: `${r.icon} ${r.name}, ${word} <code>aggression</code> = ${a}`, agg: a, counts: r.counts, kinds });
     };
+
+    const renderAnimals = () => animalBtns.forEach((b, i) => {
+      const r = rows[i];
+      b.textContent = kept[i] != null ? `${r.icon} ${r.name}: ${kept[i]}` : i === current && running ? `${r.icon} ${r.name}: trying…` : `${r.icon} ${r.name}: next`;
+      b.classList.toggle('current', i === shown && (running || done[i]));
+      b.classList.toggle('ahead', kept[i] == null && !(i === current && running));
+      b.disabled = running || !done[i];
+    });
 
     const renderBars = (i: number, now: number | null) => {
       const r = rows[i];
       who.textContent = `${r.icon} ${r.name}: loss for each aggression`;
-      const best = !single && done[i] ? bestOf(r) : -1;
+      const k = single ? null : kept[i];
       cols.forEach((col, x) => {
         const has = tried[i].has(x), l = lossOf(r, x);
         col.classList.toggle('now', x === now);
-        col.classList.toggle('best', x === best);
+        col.classList.toggle('kept', x === k);
         col.classList.toggle('m', has && l > 0);
         col.classList.toggle('zero', has && l === 0);
         col.querySelector<HTMLElement>('.fill')!.style.height = has && l > 0 ? `${(l / MAX) * 100}%` : '';
-        col.querySelector<HTMLElement>('.mark')!.textContent = x === best ? '✓' : '';
+        col.querySelector<HTMLElement>('.num')!.textContent = has ? String(l) : '';
         col.disabled = running || !done[i];
       });
-      trs.forEach((tr, j) => tr.classList.toggle('current', j === i && rows.length > 1));
+      ticks.forEach((t, x) => { t.classList.toggle('kept', x === k); t.textContent = x === k ? `${x} kept` : String(x); });
+      renderAnimals();
     };
 
-    const say = (i: number, a: number) => {
-      status.textContent = `${rows[i].icon} ${rows[i].name}, aggression ${a}: loss ${lossText(rows[i], a)}`;
-    };
 
     const finish = () => {
       running = false;
       runBtn.disabled = true;
-      picks.forEach((p) => p && (p.disabled = false));
       status.textContent = single
         ? 'Done. Click any bar to see its dice.'
-        : 'Done: every animal got the aggression with its smallest loss. Click an animal to see its bars.';
+        : 'Done. Click an animal to see its bars again.';
       renderBars(shown, null);
     };
 
     // Tries aggression 0..10 for animal i, one at a time, then calls next.
     const sweep = (i: number, next: () => void) => {
-      shown = i;
+      shown = current = i;
+      status.textContent = `${rows[i].icon} ${rows[i].name}: trying every aggression…`;
       let x = 0;
-      const tick = () => {
-        tried[i].add(x); value[i] = x;
-        renderRow(i); renderBars(i, x); say(i, x);
-        x++;
-        if (x <= 10) { timer = window.setTimeout(tick, 170); return; }
+      const keep = () => {
         done[i] = true;
-        if (!single) { value[i] = bestOf(rows[i]); renderRow(i); renderBars(i, null); }
-        timer = window.setTimeout(next, single ? 0 : 500);
+        if (!single) {
+          kept[i] = keptOf(rows[i]);
+          showCard(i, kept[i], 'kept');
+          status.textContent = `${rows[i].icon} ${rows[i].name}: kept ${kept[i]}, the first with the smallest loss.`;
+        }
+        renderBars(i, null);
+      };
+      const tick = () => {
+        tried[i].add(x);
+        renderBars(i, x); showCard(i, x);
+        x++;
+        if (x <= 10) { timer = window.setTimeout(tick, 220); return; }
+        keep();
+        timer = window.setTimeout(next, single ? 0 : 1100);
       };
       if (reduce) {
         for (; x <= 10; x++) tried[i].add(x);
-        done[i] = true;
-        value[i] = single ? 10 : bestOf(rows[i]);
-        renderRow(i); renderBars(i, null);
+        if (single) showCard(i, 10);
+        keep();
         next();
       } else tick();
     };
@@ -216,13 +189,12 @@ const xs = Array.from({ length: 11 }, (_, x) => x);
     const reset = () => {
       clearTimeout(timer);
       running = false;
-      value = rows.map(() => null);
       tried = rows.map(() => new Set());
       done = rows.map(() => false);
-      shown = 0;
+      kept = rows.map(() => null);
+      shown = current = 0;
       runBtn.disabled = false;
-      picks.forEach((p) => p && (p.disabled = true));
-      rows.forEach((_, i) => renderRow(i));
+      card.innerHTML = '';
       renderBars(0, null);
       status.textContent = single ? 'Nothing tried yet.' : 'Nothing trained yet.';
     };
@@ -235,12 +207,12 @@ const xs = Array.from({ length: 11 }, (_, x) => x);
     });
     resetBtn.addEventListener('click', reset);
     cols.forEach((col, x) => col.addEventListener('click', () => {
-      if (single) { value[shown] = x; renderRow(shown); }
-      renderBars(shown, x); say(shown, x);
+      renderBars(shown, x); showCard(shown, x);
     }));
-    picks.forEach((p, i) => p?.addEventListener('click', () => {
-      shown = i; renderBars(i, null);
-      status.textContent = `${rows[i].icon} ${rows[i].name}: click a bar to see its loss.`;
+    animalBtns.forEach((b, i) => b.addEventListener('click', () => {
+      shown = i;
+      renderBars(i, null); showCard(i, kept[i], 'kept');
+      status.textContent = `${rows[i].icon} ${rows[i].name}: kept ${kept[i]}. Click a bar to see its dice.`;
     }));
     reset();
   });
