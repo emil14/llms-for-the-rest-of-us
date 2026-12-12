@@ -26,7 +26,7 @@ Check this before writing or reviewing a lesson: terms, names, data, widgets and
 
 ## 3. Where do the right answers come from?
 - Slug `03-where-answers-come-from`. Reader learns: in any text, the next word is a right answer, so nobody has to label it.
-- **Terms introduced**: **labels** (right answers written by people), **labeling** (writing them). Reminded: parameter, loss, training data. **loss** bolded again: "roughly, how often it guesses wrong".
+- **Terms introduced**: **labels** (right answers written by people), **labeling** (writing them). Reminded: parameter, loss ("roughly, how often it guesses wrong"), training data.
 - **Example data**: lesson 1 table (15/22/28/33). Spam click = labeling. `Happy birthday to ___` → you. Sentence "The cat sat on the mat" → 5 examples. Program that always says "the" → 4 mistakes (right once: after "The cat sat on").
 - **Scale facts**: "An LLM learns from trillions of words"; "parameters too, only billions of them".
 - **Code names**: none new.
@@ -52,14 +52,14 @@ Check this before writing or reviewing a lesson: terms, names, data, widgets and
 - **Example data**: greedy loop "The cat sat on the cat sat on the cat…". Die for `the` = 6 faces `cat, cat, rug, sofa, dog, mat`; `cat` = 2-sided coin `sat, sat`. Chance of `cat` = 2 of 6. New sentence example: "The cat sat on the mat".
 - **Code names**: `dice` (dict word → list of faces), `from random import choice`, `last_word`, `die = dice[last_word]`, `next_word = choice(die)`.
 - **Widgets**:
-  - `Dice`: lesson 4 table with the biggest count bold, then `SamplingSolids batchRolls` (3D 6-sided die for `the`, 3D coin for `cat`; drag or arrow keys; "Roll the die", "Roll 60 times", "Flip the coin"), tally table "Roll results after `the`".
+  - `Dice`: lesson 4 table with the biggest count bold, then `SamplingSolids batchRolls` (3D 6-sided die for `the`, 3D coin for `cat`; drag or arrow keys; "Roll the die", "Roll 100 times", "Flip the coin"), tally table "Roll results after `the`".
   - `Writer`: shows the training text, "Write a sentence" starts from `The cat`; step rows `last word | die faces (hit outlined) | add`; tags "★ new", "in the text", "cut off" (12-word limit); list "All attempts".
 - **Questions**: counts are → parameters; after "the" lesson 4 says → cat; chance of `cat` → 2 of 6; can it write a sentence not in the text → Yes.
 - **Ends with**: an LLM uses probabilities to sample its next piece of text; that's why the same question can get different answers.
 
 ## 6. Never seen a lynx
 - Slug `06-never-seen-a-lynx`. Reader learns: words as lists of numbers; the program borrows the die of the closest word.
-- **Terms introduced**: **vector** (a list of numbers like `[5, 8, 8]`; drawable as a dot with 1–3 numbers), **embedding** (a vector that represents a word). Reminded: sampling, parameters, chances.
+- **Terms introduced**: **vector** (a list of numbers like `[5, 8, 8]`; drawable as a dot with 1–3 numbers), **embedding** (a vector that represents a word). Reminded: sampling, parameters, probabilities.
 - **Example data** (`ANIMALS`, typed by us; order size, speed, aggression, 0–10): lynx `[5, 8, 8]` (new), cat `[3, 7, 6]`, dog `[5, 5, 4]`, hare `[4, 8, 1]`, squirrel `[1, 5, 2]`. "Longer text" gives dice for cat, dog, hare, squirrel; the cat die is still lesson 5's coin `sat, sat`.
 - Closest to lynx: 1 number (size) → dog (5 = 5); 2 numbers → hare (1.0); 3 numbers → cat (`dist` 3.0; dog 5.0, hare 7.1, squirrel 7.8). After `The lynx` → `sat`.
 - 1000-number example: `lynx = [5, 8, 8, 0.4, 2.1, ...]`, `cat = [3, 7, 6, 0.5, 1.9, ...]`.
@@ -71,25 +71,25 @@ Check this before writing or reviewing a lesson: terms, names, data, widgets and
 - **Ends with**: in an LLM each word has a learned embedding (hundreds or thousands of numbers). "A real LLM doesn't search and doesn't borrow. How it does without that is the next lesson."
 
 ## 7. A die of its own
-- Slug `07-where-do-the-numbers-come-from` (slug predates the title). Reader learns: build a die from the word's own embedding with a rule; the text (counted dice) picks which number the rule uses.
-- **Terms**: none new in bold. **loss** bolded again: total faces that differ between rule dice and counted dice. Introduced idea (not bolded): multiply and add `0 × size + 0 × speed + 1 × aggression`. Reminded: embedding, loss, `X`.
+- Slug `07-a-die-of-its-own` (was `07-where-do-the-numbers-come-from` until 2026-12-12; the old URL redirects, and `src/lib/solved.ts` maps the old completion key). Reader learns: build a die from the word's own embedding with a rule; the text (counted dice) picks which number the rule uses.
+- **Terms**: none new. Introduced idea: multiply and add `0 × size + 0 × speed + 1 × aggression`. Reminded (not bold): loss ("the same word lesson 2 used for the number of mistakes"), probability (`6 / 10`), bigram model, vector, sampling, embedding, `X`.
 - **Example data**: `SEVEN_TEXT`, 20 sentences, 4 kinds shuffled: cat hunts 6 / runs 4, dog hunts 3 / runs 7 (`TEXT_HUNTS = { cat: 6, dog: 3 }`). Every die has 10 faces (`hunts`/`runs`). Animals `SEVEN`: 🐆 lynx `[5, 8, 8]`, 🐱 cat `[3, 7, 6]`, 🐶 dog `[5, 5, 4]` (🐆 leopard always next to the name "lynx").
 - PickNumber losses: size `3 + 2 = 5`, speed `1 + 2 = 3`, aggression `0 + 1 = 1` (dog typed 4 vs counted 3). Borrowed lynx die = copy of cat: 6 `hunts`. Rule lynx die: 8 `hunts`, 2 `runs`.
-- Scale fact: "A real LLM reads billions of words from books, sites and forums".
-- **Code names**: `die_for`, `closest`, `dist` (recap); `hunt_die(word)` with gap `n = ...`; `["hunts"] * n + ["runs"] * (10 - n)` (idiom explained: `["hunts"] * 3` is `["hunts", "hunts", "hunts"]`); final `_, _, aggression = embedding[word]` (`_` = skip); `dice["cat"]` (widget label).
+- Scale fact: "A real LLM reads far more, up to trillions of words from books, sites and forums" (matches lesson 3).
+- **Code names**: `die_for`, `closest`, `dist` (recap); `hunt_die(word)` with gap `n = ...`; `["hunts"] * n + ["runs"] * (10 - n)` (idiom explained: `["hunts"] * 3` is `["hunts", "hunts", "hunts"]`); final `_, _, aggression = embedding[word]` (`_` = skip; `embedding` explained as the lesson 6 table, `embedding["cat"]` is `[3, 7, 6]`); `dice["cat"]` (widget label).
 - **Widgets**:
   - `SamplingSolids counts` recap of lesson 5.
-  - `DieFromEmbedding source="text"`: rows cat, dog; column "counted in the text" `hunts ×6, runs ×4`; 10-face strip of H/R (H blue, R orange) with `6 × hunts, 4 × runs`; 3D ten-sided die (hunts on top), "Roll the die", "Roll 100 times", tally bars; label `dice["cat"]`.
-  - `BorrowedDie`: table `animal | aggression | die: 10 faces | where the die came from`; lynx row tinted orange, "borrowed: a copy of the cat die".
+  - `DieFromEmbedding source="text"`: rows cat, dog; column "die counted in the text: 10 faces" with the shared `dc-strip` (no count labels: reader counts faces); 3D ten-sided die (hunts on top), "Roll the die", "Roll 100 times", tally bars; label `dice["cat"]`.
+  - `BorrowedDie`: table `animal | aggression | die: 10 faces | where the die came from` (shared `dc-strip`, no count labels); lynx row tinted orange, "borrowed: a copy of the cat die".
   - `PickNumber`: buttons size / speed / aggression → `n = …`; per animal: embedding with the chosen number bold, rule strip, counted strip, differing faces framed on both, "faces that differ" `6 − 3 = 3`, total "Loss with `n = size`: 3 + 2 = 5", "Tried so far" line.
   - `HuntsLine`: one aggression axis 0–10, 🐑 "not aggressive" at 0, 🦈 "very aggressive" at 10, cat 6, dog 4; dashed drops to dice at 0 / 5 / 10: "always runs", "half and half", "always hunts".
-  - `DieFromEmbedding` (rule, default): rows 🐆 lynx (new), 🐱 cat, 🐶 dog; column "embedding: size, speed, **aggression**" `[5, 8, **8**]`; label `hunt_die("lynx")`; click a row to load its die.
-- **Questions**: faces of lesson 5 die/coin → Counted in the text; `die_for("lynx")` → the cat die; dog die `hunts` faces → 3; lynx with borrowed die hunts → just as often as the cat; smallest loss → aggression (loss 1, not 0); lynx die `hunts` faces → 8.
+  - `DieFromEmbedding` (rule, default; shared `dc-strip`, the rolled face lifts with an underline; frames stay reserved for "faces that differ"): rows 🐆 lynx (new), 🐱 cat, 🐶 dog; column "embedding: size, speed, **aggression**" `[5, 8, **8**]`; label `hunt_die("lynx")`; click a row to load its die.
+- **Questions**: faces of lesson 5 die/coin → Counted in the text; `die_for("lynx")` → the cat die; dog die `hunts` faces → 3; lynx with borrowed die hunts → just as often as the cat; smallest loss → aggression (loss 1, not 0); lynx with its own die hunts → more often than the cat (mirrors the borrowed-die question).
 - **Ends with**: rules in an LLM also multiply and add; "We still typed the embeddings ourselves. Where an LLM gets them is the next lesson."
 
 ## 8. Nobody types them in
 - Slug `08-nobody-types-them-in`, `published: 2026-12-12`. Reader learns: training finds the embeddings from text; one number serves two rules, so it fills dice the text never gave.
-- **Terms**: **loss** bolded again (sum of faces that differ over the dice of one animal, where the text has them), **parameters** (embeddings are parameters, like `X` in lesson 2). Reminded: embedding, training, rule.
+- **Terms**: none new. Reminded (not bold): loss (sum of faces that differ over the dice of one animal, where the text has them), parameters (embeddings are parameters, like `X` in lesson 2), training data (the text), embedding, training, rule.
 - **Example data**: `EIGHT_TEXT`, 60 shuffled sentences (fixed seed). Two kinds (`KINDS`): `hunts/runs`, `bites/licks`, counted separately ("keeps the example simple; a real LLM has one die over all its words"). Counts out of 10 (`EIGHT`):
   - 🐱 cat: hunts 6, bites 6
   - 🐶 dog: hunts 3, bites 2
@@ -111,7 +111,7 @@ Check this before writing or reviewing a lesson: terms, names, data, widgets and
 - **Ends with**: "Who / What they did" table (Lesson 7's loss: picked `aggression`; We: `bite_die` and the guess; The text: counted dice with holes; Training: found `aggression`; The rules: now build every die). 60 sentences → 4 numbers; an LLM keeps only parameters and trains on every next word. Hand-off: "In an LLM, nobody writes rules like `hunt_die`: training finds the rules too … That's a later lesson."
 
 ## Cross-lesson conventions
-- **Reference format**: previous one or two lessons by number only ("like in lesson 4"); older ones with title and a one-line reminder: "like `X` in lesson 1, *Pick a number*: the number we moved until every card showed ✓", "lesson 2, *Let the computer pick*", "lesson 4, *Count what comes next*".
+- **Reference format**: previous one or two lessons by number only; older ones, the first time in a lesson, with title and a one-line reminder: "like `X` in lesson 1, *Pick a number*: the number we moved until every card showed ✓", "lesson 2, *Let the computer pick*", "lesson 4, *Count what comes next*".
 - **Warm-up**: lessons 3–8 open with one or two Choice questions on the previous lesson's terms, before the first `<Step>`.
 - **Summary**: last `<Step>` is `## What just happened` (lesson 1: "What you just did"), bullets, then the pager.
 - **Colors**: `--ok` blue, `--bad` orange. ✓ blue, ✗ orange. `hunts`/`bites` faces blue, `runs`/`licks` orange. Read/earlier/current = blue, ahead = muted gray. The new word (lynx) is the orange diamond in `Neighbors`.
@@ -120,8 +120,9 @@ Check this before writing or reviewing a lesson: terms, names, data, widgets and
 - **Embeddings**: order is always size, speed, aggression; values 0–10. Lynx `[5, 8, 8]`, cat `[3, 7, 6]`, dog `[5, 5, 4]` are fixed from lesson 6 on. Emoji from lesson 7 on: 🐆 lynx, 🐱 cat, 🐶 dog, 🐹 hamster (lesson 6 has none).
 - **Loss display**: per animal "faces that differ" as `bigger − smaller = n` (`6 − 3 = 3`); differing faces framed on both strips; total `a + b = total` (`3 + 2 = 5`). Lesson 7 sums over animals (one die each); lesson 8 sums over two dice of one animal. Some loss above 0 is shown on purpose (dog: 1 in both lessons).
 - **Sweeps**: "Try every X" (lesson 2) ↔ "Try every aggression" / "Train all" (lesson 8); orange bars for loss, thin blue bar at 0; click a bar to see the evidence below.
-- **Ties**: training keeps the first value with the smallest loss (dog → 3).
-- **Count notation**: `cat ×2` (word, then ×count) in lessons 4–5 tables; `6 × hunts` under strips in lesson 7.
+- **Ties**: training keeps the first value with the smallest loss (lesson 8 dog: 2 and 3 tie, keeps 2).
+- **Count notation**: `cat ×2` (word, then ×count) in lessons 4–5 count tables only. Face strips (`src/lib/dieCard.ts` `stripHTML`, `.dc-strip` in `global.css`) carry no count labels in every lesson; the reader counts faces.
+- **Terms in bold**: only where a term is introduced; later lessons use it plain.
 - **3D objects**: drag or arrow keys to turn; "Roll the die" / "Flip the coin"; tally after rolls. Reduced motion: no spin.
 - **Toy-data line**: "simple on purpose" said in lesson 7 and lesson 8, each with the real-LLM scale.
 - **Python**: short snippets, comments carry the explanation (`# the gap: …`, `# skip size and speed`). Python's `dist`, `choice` imported explicitly.

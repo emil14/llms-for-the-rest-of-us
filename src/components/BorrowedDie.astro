@@ -2,13 +2,13 @@
 // Lesson 7: what borrowing gives the lynx. Cat and dog have dice counted in the text;
 // the lynx, missing from the text, gets a copy of the cat's die. The aggression column
 // sits next to the dice, so the reader sees the lynx is fiercer but hunts just as often.
-import { SEVEN, TEXT_HUNTS } from '../lib/animals';
+import { KINDS, SEVEN, TEXT_HUNTS } from '../lib/animals';
+import { stripHTML } from '../lib/dieCard';
 const [lynx, ...known] = SEVEN;
 const rows = [
   ...known.map((a) => ({ a, hunts: TEXT_HUNTS[a.name], from: 'counted in the text' })),
   { a: lynx, hunts: TEXT_HUNTS.cat, from: 'borrowed: a copy of the cat die' },
 ];
-const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunts' : 'runs'));
 ---
 <div class="borrowed-die">
   <table>
@@ -17,12 +17,7 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
       <tr class:list={{ borrowed: a === lynx }}>
         <td>{a.icon} {a.name}</td>
         <td><b>{a.v[2]}</b></td>
-        <td>
-          <div class="strip" role="img" aria-label={`${hunts} faces say hunts, ${10 - hunts} say runs`}>
-            {strip(hunts).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}
-          </div>
-          <small>{hunts} × <code>hunts</code></small>
-        </td>
+        <td set:html={stripHTML(hunts, KINDS[0])} />
         <td>{from}</td>
       </tr>
     ))}
@@ -34,9 +29,4 @@ const strip = (n: number) => Array.from({ length: 10 }, (_, i) => (i < n ? 'hunt
   table { width: 100%; margin: 0; font-size: .92rem; }
   td { vertical-align: middle; padding-right: .6rem; }
   tr.borrowed td { background: color-mix(in srgb, var(--bad) 10%, transparent); }
-  .strip { display: grid; grid-template-columns: repeat(10, .95rem); gap: 2px; }
-  .strip span { text-align: center; font: 700 .6rem/1.1rem ui-monospace, monospace; border-radius: 3px; border: 1px solid; }
-  .strip .hunts { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
-  .strip .runs { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
-  small { color: var(--muted); }
 </style>

@@ -6,10 +6,19 @@ export const markSolved = (el: HTMLElement) => {
 
 const lessonKey = (path: string) => `solved:${path.replace(/\/$/, '')}`;
 
+// Lessons whose slug changed: new slug → old slug, so completion saved under the old URL still counts.
+const RENAMED: Record<string, string> = {
+  '/lessons/07-a-die-of-its-own': '/lessons/07-where-do-the-numbers-come-from',
+};
+
+const savedAt = (key: string) =>
+  // Older index links omitted the trailing slash and saved a separate key.
+  localStorage.getItem(`${key}/`) === '1' || localStorage.getItem(key) === '1';
+
 export const isLessonComplete = (path: string) => {
   const key = lessonKey(path);
-  // Older index links omitted the trailing slash and saved a separate key.
-  return localStorage.getItem(`${key}/`) === '1' || localStorage.getItem(key) === '1';
+  if (savedAt(key)) return true;
+  return Object.entries(RENAMED).some(([now, before]) => key.endsWith(now) && savedAt(key.slice(0, -now.length) + before));
 };
 
 export const saveLessonCompletion = (path: string) => {

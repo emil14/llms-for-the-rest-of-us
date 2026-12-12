@@ -14,12 +14,12 @@ export const counts = countPairs(pairsOf(TRAINING_TEXT));
 
 First, two things from lesson 5.
 
-Picking the next word at random, using the counts as chances, is…
+Picking the next word at random, using the counts as probabilities, is…
 
 <Choice
   options={["training", "sampling", "loss"]}
   answer="sampling"
-  why="The program rolls a die. A word with a bigger count has more faces, so a bigger chance."
+  why="The program rolls a die. A word with a bigger count has more faces, so a bigger probability."
   hint="The program does it by rolling a die."
 />
 
@@ -171,9 +171,9 @@ cat = [3, 7, 6, 0.5, 1.9, ...]
 dist(lynx, cat)  # same idea, longer lists
 ```
 
-An LLM learns its lists of numbers from text. The positions in a list have no names like `size`. The lists are part of the LLM's parameters. Where our program looks up counts, an LLM uses the lists and its other parameters to calculate the chances for the next word from the words so far.
+An LLM learns its lists of numbers from text. The positions in a list have no names like `size`. The lists are part of the LLM's parameters. Where our program looks up counts, an LLM uses the lists and its other parameters to calculate the probabilities for the next word from the words so far.
 
-How it gets chances from a list of numbers, with no search, is the next lesson.
+How it gets probabilities from a list of numbers, with no search, is the next lesson.
 
 </Step>
 

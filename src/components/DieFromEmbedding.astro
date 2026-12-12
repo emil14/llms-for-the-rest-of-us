@@ -4,7 +4,8 @@
 // source="rule": the die built from the embedding (`hunt_die(word)`): `aggression` faces say `hunts`.
 // A table shows where each die comes from and its 10 faces. Clicking a row puts that die
 // into a 3D ten-sided die you can turn and roll, once or 100 times.
-import { SETS, TEXT_HUNTS } from '../lib/animals';
+import { KINDS, SETS, TEXT_HUNTS } from '../lib/animals';
+import { stripHTML } from '../lib/dieCard';
 interface Props { set?: keyof typeof SETS; only?: string; source?: 'rule' | 'text'; fn?: string }
 const { set = 'seven', only, source = 'rule', fn = 'hunt_die' } = Astro.props;
 const fromText = source === 'text';
@@ -20,8 +21,8 @@ const call = (name: string) => (fromText ? `dice["${name}"]` : `${fn}("${name}")
   <table>
     <tr>
       <th>animal</th>
-      {fromText ? <th>counted in the text</th> : <th>embedding: size, speed, <b>aggression</b></th>}
-      <th>die: 10 faces</th>
+      {!fromText && <th>embedding: size, speed, <b>aggression</b></th>}
+      <th>{fromText ? 'die counted in the text: 10 faces' : 'die: 10 faces'}</th>
     </tr>
     {animals.map((a) => (
       <tr class:list={{ picked: a === first, pickable: animals.length > 1 }} data-name={a.name}>
@@ -30,15 +31,8 @@ const call = (name: string) => (fromText ? `dice["${name}"]` : `${fn}("${name}")
             ? <button type="button" aria-pressed={a === first ? 'true' : 'false'}>{named(a)}{a.isNew && !fromText && ' (new)'}</button>
             : <span>{named(a)}</span>}
         </td>
-        {fromText
-          ? <td><code>hunts</code> ×{a.hunts}, <code>runs</code> ×{10 - a.hunts}</td>
-          : <td><code>[{a.v[0]}, {a.v[1]}, <b>{a.v[2]}</b>]</code></td>}
-        <td>
-          <div class="strip" role="img" aria-label={`${a.hunts} faces say hunts, ${10 - a.hunts} say runs`}>
-            {facesOf(a.hunts).map((f) => <span class={f}>{f === 'hunts' ? 'H' : 'R'}</span>)}
-          </div>
-          <small>{a.hunts} × <code>hunts</code>, {10 - a.hunts} × <code>runs</code></small>
-        </td>
+        {!fromText && <td><code>[{a.v[0]}, {a.v[1]}, <b>{a.v[2]}</b>]</code></td>}
+        <td set:html={stripHTML(a.hunts, KINDS[0])} />
       </tr>
     ))}
   </table>
@@ -77,15 +71,7 @@ const call = (name: string) => (fromText ? `dice["${name}"]` : `${fn}("${name}")
     border: 1px solid var(--line); border-radius: 6px; padding: .15rem .55rem;
   }
   td button[aria-pressed="true"] { border-color: var(--ok); font-weight: 700; }
-  .strip { display: grid; grid-template-columns: repeat(10, 1.35rem); gap: 2px; }
-  .strip span {
-    text-align: center; font: 700 .7rem/1.35rem ui-monospace, monospace; border-radius: 3px;
-    border: 1px solid; outline: 2px solid transparent; outline-offset: 1px;
-  }
-  .strip .hunts { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 18%, var(--bg)); }
-  .strip .runs { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
-  .strip span.lit { outline-color: var(--fg); }
-  small { color: var(--muted); }
+  .die-from-embedding :global(.dc-strip > span.lit) { box-shadow: 0 4px 0 var(--fg); transform: translateY(-3px); }
   .hint { color: var(--muted); font-size: .85rem; margin: .4rem 0 0; }
   .roll { display: flex; align-items: center; gap: 1rem; margin-top: .75rem; }
   .roll svg { width: 8.5rem; flex: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
@@ -174,9 +160,9 @@ const call = (name: string) => (fromText ? `dice["${name}"]` : `${fn}("${name}")
       }).join('');
     };
 
-    const strip = () => [...root.querySelectorAll<HTMLElement>(`tr[data-name="${picked.name}"] .strip span`)];
+    const strip = () => [...root.querySelectorAll<HTMLElement>(`tr[data-name="${picked.name}"] .dc-strip > span`)];
     const light = (index: number) => {
-      root.querySelectorAll('.strip span.lit').forEach((t) => t.classList.remove('lit'));
+      root.querySelectorAll('.dc-strip > span.lit').forEach((t) => t.classList.remove('lit'));
       if (index >= 0) strip()[index].classList.add('lit');
     };
     const showTally = () => {

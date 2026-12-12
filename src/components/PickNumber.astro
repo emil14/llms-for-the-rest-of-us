@@ -19,10 +19,9 @@ const animals = SEVEN.filter((a) => TEXT_HUNTS[a.name] !== undefined)
       <tr data-name={a.name}>
         <td>{a.icon} {a.name}</td>
         <td><code data-embedding></code></td>
-        <td><div data-rule></div><small data-rule-label></small></td>
+        <td><div data-rule></div></td>
         <td>
           <div data-text></div>
-          <small>{a.text} × <code>hunts</code></small>
         </td>
         <td data-off></td>
       </tr>
@@ -40,7 +39,6 @@ const animals = SEVEN.filter((a) => TEXT_HUNTS[a.name] !== undefined)
   .calc { margin: .6rem 0 0; }
   table { width: 100%; margin: .5rem 0 0; font-size: .92rem; }
   td { vertical-align: middle; padding-right: .6rem; }
-  small { color: var(--muted); }
   .total { margin: .7rem 0 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; font-size: 1.05rem; }
   .total :global(b) { font-size: 1.2rem; }
   .tried { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; }
@@ -67,7 +65,6 @@ const animals = SEVEN.filter((a) => TEXT_HUNTS[a.name] !== undefined)
           `[${a.v.map((x, i) => (i === index ? `<b>${x}</b>` : String(x))).join(', ')}]`;
         row.querySelector('[data-rule]')!.innerHTML = stripHTML(n, KINDS[0], a.text);
         row.querySelector('[data-text]')!.innerHTML = stripHTML(a.text, KINDS[0], n);
-        row.querySelector('[data-rule-label]')!.innerHTML = `${n} × <code>hunts</code>`;
         const [hi, lo] = n >= a.text ? [n, a.text] : [a.text, n];
         row.querySelector('[data-off]')!.textContent = `${hi} − ${lo} = ${off}${off === 0 ? ' ✓' : ''}`;
       }

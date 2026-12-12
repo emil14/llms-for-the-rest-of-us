@@ -117,7 +117,7 @@ Two rules read `aggression`. `hunt_die` from lesson 7 builds the `hunts/runs` di
 Now training picks the value of `aggression`. For one animal:
 
 1. Try every `aggression` from 0 to 10.
-2. For each, build both dice with the rules, and count the faces that differ from the counted dice, where the text has them. Their sum is the **loss**: how far the rules' dice are from the text.
+2. For each, build both dice with the rules, and count the faces that differ from the counted dice, where the text has them. Their sum is the loss: how far the rules' dice are from the text.
 3. Keep the `aggression` with the smallest loss.
 
 It's lesson 2, *Let the computer pick*, again: there the computer tried every `X` and kept the one with the fewest mistakes.
@@ -209,7 +209,7 @@ By the rules, who hunts more often: the hamster or the dog?
 
 <Step>
 
-The text was needed only for training. After training, the rules need only the embeddings. If the lynx weren't in the text at all, there would be nothing to compare its dice with, and its `aggression` would stay `?`. An LLM has the same problem with rare words: it learns little about them.
+The text, the training data, was needed only for training. After training, the rules need only the embeddings. If the lynx weren't in the text at all, there would be nothing to compare its dice with, and its `aggression` would stay `?`. An LLM has the same problem with rare words: it learns little about them.
 
 ## What just happened
 
@@ -221,7 +221,7 @@ The text was needed only for training. After training, the rules need only the e
 | Training | found each animal's `aggression`: the one whose dice came closest to the text |
 | The rules | now build every die from `aggression`, the missing ones too |
 
-- Embeddings are **parameters**, like `X` in lesson 2, *Let the computer pick*: the computer tried every value and kept the one with the fewest mistakes. Training changes parameters to make the loss smaller.
+- Embeddings are parameters, like `X` in lesson 2, *Let the computer pick*: the computer tried every value and kept the one with the fewest mistakes. Training changes parameters to make the loss smaller.
 - After training, the rules build every die, not only the missing ones. The dog's `hunts/runs` die now has 2 `hunts` faces, not the text's 3: that's its loss of 1.
 - One number served two rules. The `hunts` sentences gave the lynx a `bites/licks` die, and the `bites` sentences gave the hamster a `hunts/runs` die. Counting can't fill those holes.
 - From 60 sentences, training kept 4 numbers: one `aggression` for each of the 4 animals. That's all it knows about the text. An LLM is the same: it keeps no text, only parameters.

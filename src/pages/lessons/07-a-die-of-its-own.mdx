@@ -60,13 +60,13 @@ Now the program reads a text about what animals do:
 
 <pre class="wrap">{SEVEN_TEXT}</pre>
 
-A strange text: four sentences, shuffled and repeated. That's on purpose. It's simple enough to check by eye, and it's enough for the idea. A real LLM reads billions of words from books, sites and forums; the idea is the same.
+A strange text: four sentences, shuffled and repeated. That's on purpose. It's simple enough to check by eye, and it's enough for the idea. A real LLM reads far more, up to trillions of words from books, sites and forums; the idea is the same.
 
-The program counts what comes after `cat` and after `dog`, like in lesson 4. Each animal comes up 10 times, so each die gets 10 faces:
+The program counts what comes after `cat` and after `dog`. That's the bigram model from lesson 4, *Count what comes next*: count which word follows each word. Each animal comes up 10 times, so each die gets 10 faces:
 
 <DieFromEmbedding source="text" />
 
-After an animal, this text has only two words: `hunts` or `runs`. So every die here has just these two kinds of faces. Why 10 faces and not a coin? The chances aren't equal: the cat hunts 6 times out of 10. A fair coin lands 50/50; 10 faces can give any split.
+After an animal, this text has only two words: `hunts` or `runs`. So every die here has just these two kinds of faces. Why 10 faces and not a coin? The probabilities aren't equal: the cat hunts 6 times out of 10, a probability of `6 / 10`. A fair coin gives each side a probability of `1 / 2`; 10 faces can give any split.
 
 How many faces of the 🐶 `dog` die say `hunts`?
 
@@ -103,7 +103,7 @@ The lynx's embedding says it's more aggressive than the cat: 8 against 6. With t
 
 That's the problem with borrowing. The embedding only helps find the closest word; after that, the lynx's own numbers are thrown away. Every new word gets a copy of a die the program already has. Here there are two counted dice, so every animal in the world would hunt either like the cat or like the dog.
 
-Better: build a new die from the lynx's own embedding, `[5, 8, 8]`. The plan:
+Better: build a new die from the lynx's own embedding, the vector `[5, 8, 8]`. The plan:
 
 1. For `cat` and `dog`, the text gave us the right dice.
 2. Find a rule that builds those dice from their embeddings.
@@ -118,7 +118,7 @@ def hunt_die(word):
     return ["hunts"] * n + ["runs"] * (10 - n)
 ```
 
-Which number goes in the gap? We try each one and check it against the right answers: the counted dice, like the right answers in lesson 3. Nobody labeled them; they came from counting. The rule doesn't have to match them exactly, just as closely as possible. So for each animal we count how many faces differ, and add them up. That total is the rule's **loss**, like the number of mistakes in lesson 2: the smaller, the better.
+Which number goes in the gap? We try each one and check it against the right answers: the counted dice. Like the right answers in lesson 3, *Where do the right answers come from?*, nobody labeled them: they came from counting the text. The rule doesn't have to match them exactly, just as closely as possible. So for each animal we count how many faces differ, and add them up. That total is the rule's loss: the smaller, the better. In lesson 2, *Let the computer pick*, the loss was the number of mistakes: the computer tried every `X` and kept the one with the smallest loss.
 
 <PickNumber />
 
@@ -139,7 +139,7 @@ So the rule reads `aggression` as the number of `hunts` faces. It makes sense: t
 
 <HuntsLine />
 
-`_` means "skip this number": the rule doesn't use `size` and `speed`.
+`embedding` holds one embedding per word, like `dice` holds one die per word: `embedding["cat"]` is `[3, 7, 6]`, the cat's row in lesson 6's table. `_` means "skip this number": the rule doesn't use `size` and `speed`.
 
 ```python
 def hunt_die(word):
@@ -149,16 +149,17 @@ def hunt_die(word):
 
 ## A die for the lynx
 
-Now the rule builds a die for any animal with an embedding, the lynx too. Click a row to load that animal's die. Roll the lynx die 100 times, then the cat die: the lynx hunts more often. That's what a die of its own gives.
+Now the rule builds a die for any animal with an embedding, the lynx too. Click a row to load that animal's die. Roll the lynx die 100 times, then the cat die.
 
 <DieFromEmbedding />
 
-How many faces of the 🐆 `lynx` die say `hunts`?
+With its own die, how often does the 🐆 lynx hunt?
 
-<NumberAnswer
-  answer={8}
-  why="The lynx's `aggression` is 8: 8 faces `hunts`, 2 `runs`. It gets a die of its own, one that hunts more than the cat's. Borrowing would have copied the cat's die."
-  hint="Find the `lynx` row and count the H faces."
+<Choice
+  options={["more often than the cat", "just as often as the cat", "less often than the cat"]}
+  answer="more often than the cat"
+  why="The lynx's `aggression` is 8: 8 faces `hunts`, against the cat's 6. It gets a die of its own. The borrowed die above was a copy of the cat's: just as often."
+  hint="Compare the H faces in the `lynx` and `cat` rows, or the 100-roll tallies."
 />
 
 </Step>
@@ -167,9 +168,9 @@ How many faces of the 🐆 `lynx` die say `hunts`?
 
 ## What just happened
 
-- Lesson 5's idea still works: to pick the next word, the program rolls a die. An LLM does this too, for every word. What changed is where the die comes from.
+- Lesson 5's idea still works: to pick the next word, the program rolls a die. That's sampling. An LLM does this too, for every word. What changed is where the die comes from.
 - Borrowing used the embedding only to find the closest word, so a new word could only get a copy of a die the program already had. Now a rule builds a die from the word's own embedding.
-- We wrote the rule with a gap. The right answers from the text, the counted dice, filled it: we kept the number with the smallest loss, like `X` in lesson 2. The loss didn't have to reach 0.
+- We wrote the rule with a gap. The right answers from the text, the counted dice, filled it: we kept the number with the smallest loss, like `X` in lesson 2, the number the computer tried until it made the fewest mistakes. The loss didn't have to reach 0.
 - Taking one number is the simplest case of multiply and add: `0 × size + 0 × speed + 1 × aggression`. An LLM's rules also multiply and add, with far more numbers.
 - We still typed the embeddings ourselves. Where an LLM gets them is the next lesson.
 
