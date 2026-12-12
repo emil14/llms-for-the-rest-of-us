@@ -4,6 +4,10 @@ Lesson titles stay plain and a bit playful ("Pick a number", "Where do the right
 
 When a question asks readers to work out a result, show the evidence and save the result for answer feedback.
 
+Write in plain English for readers whose first language isn't English: short sentences, common words, no idioms ("on a tie", "is exact", "one face off"). ML terms stay; plain English is about everything around them. Refer to the previous one or two lessons by number; for anything older, add the title and one short reminder ("like `X` in lesson 1, *Pick a number*: the number we moved until every card showed ✓").
+
+When a lesson is finished, a short confetti burst plays and the pager shows "✓ Every answer is right" (in `Lesson.astro`); keep it small and quiet, nothing under reduced motion.
+
 Once a lesson introduces an ML term (embedding, vector, loss, parameter, sampling…), later lessons keep using it instead of plain stand-ins like "the numbers"; remind what it means the next one or two times, then use it as is. Learning the terms is one of the book's goals.
 
 Bring back the relevant piece of a previous widget when a new example builds on it. When a widget shows several numbers, name the source the question uses.
