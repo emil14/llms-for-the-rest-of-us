@@ -112,7 +112,7 @@ Better: build a new die from the lynx's own embedding, `[5, 8, 8]`. The plan:
 First we write the rule with a gap: take one number `n` from the embedding, make `n` faces `hunts` and the rest `runs`:
 
 ```python
-def die_for(word):
+def hunt_die(word):
     n = ...  # the gap: one number from the word's embedding
     # ["hunts"] * 3 is ["hunts", "hunts", "hunts"]
     return ["hunts"] * n + ["runs"] * (10 - n)
@@ -142,7 +142,7 @@ So the rule reads `aggression` as the number of `hunts` faces. It makes sense: t
 `_` means "skip this number": the rule doesn't use `size` and `speed`.
 
 ```python
-def die_for(word):
+def hunt_die(word):
     _, _, aggression = embedding[word]  # skip size and speed
     return ["hunts"] * aggression + ["runs"] * (10 - aggression)
 ```

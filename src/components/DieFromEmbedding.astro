@@ -1,13 +1,12 @@
 ---
 // Lesson 7: 10-face dice of `hunts` and `runs`, for each animal.
 // source="text": the die counted in the text (`dice[word]`), for the animals the text mentions.
-// source="rule": the die built from the embedding (`die_for(word)`): `aggression` faces say `hunts`.
+// source="rule": the die built from the embedding (`hunt_die(word)`): `aggression` faces say `hunts`.
 // A table shows where each die comes from and its 10 faces. Clicking a row puts that die
 // into a 3D ten-sided die you can turn and roll, once or 100 times.
 import { SETS, TEXT_HUNTS } from '../lib/animals';
-// fn: the rule's name in the code next to the die (lesson 8 calls it hunt_die).
 interface Props { set?: keyof typeof SETS; only?: string; source?: 'rule' | 'text'; fn?: string }
-const { set = 'seven', only, source = 'rule', fn = 'die_for' } = Astro.props;
+const { set = 'seven', only, source = 'rule', fn = 'hunt_die' } = Astro.props;
 const fromText = source === 'text';
 const animals = SETS[set]
   .map((a, i) => ({ ...a, isNew: i === 0, hunts: fromText ? TEXT_HUNTS[a.name] : a.v[2] }))
